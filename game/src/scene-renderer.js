@@ -5,6 +5,9 @@ import { PITCH } from './config.js';
 import { buildPitch, updateGoalNets } from './pitch-builder.js';
 import { buildStadium, updateBoards } from './stadium-builder.js';
 import { buildCrowd, updateCrowd } from './crowd.js';
+import { buildTerraceFlags, updateTerraceFlags } from './terrace-flags.js';
+import { buildCheerSquads, updateCheerSquads } from './cheer-squad.js';
+import { buildPitchEffects, triggerPitchEffects, updatePitchEffects } from './pitch-effects.js';
 import { buildPlayerModel, posePlayer } from './player-model.js';
 import { buildBallModel, updateBallModel } from './ball-model.js';
 import { buildFieldMarkers, updateFieldMarkers } from './field-markers.js';
@@ -63,12 +66,16 @@ export function buildMatchScene(renderer, world) {
   const ball = buildBallModel(scene);
   const markers = buildFieldMarkers(scene, world);
   const fx = buildGoalEffects(scene);
+  const flags = buildTerraceFlags(scene, stadium, crowd, defs, random);
+  const squads = buildCheerSquads(scene, world, random);
+  const turf = buildPitchEffects(scene);
   const director = createCameraDirector(camera);
-  return { renderer, scene, camera, pitch, stadium, crowd, players, ball, markers, fx, director, random, goalFlash: 0, crowdTarget: [0.05, 0.05] };
+  return { renderer, scene, camera, pitch, stadium, crowd, flags, squads, turf, players, ball, markers, fx, director, random, goalFlash: 0, crowdTarget: [0.05, 0.05] };
 }
 
 /** React to what happened in the match this frame (goals, near misses, saves). */
 export function reactToEvents(view, world, events) {
+  triggerPitchEffects(view.turf, world, events, view.random);
   for (const e of events) {
     if (e.type === 'goal') {
       const side = Math.sign(world.ball.x) || 1;
@@ -109,6 +116,10 @@ export function renderMatch(view, world, time, dt, intent) {
     if (attackers) view.crowdTarget[attackers.index] = Math.max(view.crowdTarget[attackers.index], 0.22);
   }
   updateCrowd(view.crowd, time, dt, view.crowdTarget);
+  updateTerraceFlags(view.flags, time, view.crowd.excite);
+  updateCheerSquads(view.squads, time, view.crowd.excite);
+  updatePitchEffects(view.turf, world, dt, view.random);
+  view.turf.points.material.uniforms.uScale.value = view.renderer.domElement.height / (2 * Math.tan((view.camera.fov * Math.PI) / 360));
   for (const flag of view.pitch.flags) flag.rotation.y = Math.sin(time * 3 + flag.position.x) * 0.3;
   updateCamera(view.director, world, time, dt);
   view.renderer.render(view.scene, view.camera);

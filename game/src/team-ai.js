@@ -64,6 +64,12 @@ function pickRun(world, team, p, spot) {
   const forward = rng.range(1, roleForward + 4);
   let x = spot.x + team.dir * forward;
   let z = spot.z + rng.wobble() * 4;
+  // Late runs into the box once the ball is in the final third: wingers and the No. 8 arrive.
+  const ballProgress = progressOf(team, world.ball.x);
+  if (ballProgress > 46 && (p.role === 'LM' || p.role === 'RM' || p.role === 'CM') && rng.chance(0.55)) {
+    x = pitchXAt(team, rng.range(54, 62));
+    z = (p.role === 'LM' ? -1 : p.role === 'RM' ? 1 : rng.chance(0.5) ? -1 : 1) * rng.range(1.5, 8);
+  }
   // Lean away from the nearest opponent so the run opens a passing lane.
   let near = null, nd = Infinity;
   for (const o of world.teams[1 - team.index].players) {
@@ -172,7 +178,7 @@ export function runTeamShape(world, team, dt, controlled) {
 /** Pressing players dive in when close: more often on the hard setting, rarely from behind. */
 function aiTackleChance(world, team, p, carrier, dt, d) {
   if (d > 1.5 || p.tackleCooldown > 0) return;
-  const rate = team.isHuman ? 1.1 : world.difficulty.tackleRate;
+  const rate = team.isHuman && !world.autopilot ? 1.1 : world.difficulty.tackleRate;
   if (!world.rng.chance(rate * dt)) return;
   if (d > 1.2 && world.rng.chance(0.18)) startSlide(world, p, carrier.x - p.x, carrier.z - p.z);
   else tryTackle(world, p);

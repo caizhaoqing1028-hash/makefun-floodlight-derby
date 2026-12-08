@@ -1,0 +1,66 @@
+# Floodlight Derby
+
+[![make.fun · best-soccer-game-20261207-1600](https://make.fun/badge/best-soccer-game-20261207-1600.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![rank](https://make.fun/badge/best-soccer-game-20261207-1600/caizhaoqing1028-hash/makefun-floodlight-derby/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![reward](https://make.fun/badge/best-soccer-game-20261207-1600/caizhaoqing1028-hash/makefun-floodlight-derby/reward.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+
+A 3D seven-a-side soccer match under the floodlights, for the desktop browser, played with
+keyboard and mouse. **Harbour Lanterns** meet **Northgate Kestrels** in the Harbour Cup: an
+original game with its own clubs, kits, players, stadium and synthesised sound.
+
+- **A complete match**: kick-off, two halves with stoppage time, ends switched at half time,
+  throw-ins, corners, goal kicks, goals and own goals, and a full-time result with the scorers,
+  possession, shots, passes, tackles, saves and the player of the match.
+- **Shape a move, don't chase the ball**: aim with the mouse and the team-mate you would pass to
+  lights up; right-click plays a pass weighted to arrive at their feet, Space drops a lofted
+  through ball into the space ahead of a runner. Hold left-click to charge a shot: power adds pace
+  and lift, the mouse picks the corner, and tired legs or a marker in your face spread it.
+- **Stamina**: sprinting drains it and a tired player is slower and less accurate; the arc around
+  your player shows what is left.
+- **Pressing and mentality**: 1-3 set Deep Block, Balanced or High Press (how high the block sits
+  and how many players hunt the ball); right-click without the ball calls an extra presser.
+  Tackle with left-click, or commit to a slide with Space.
+- **Computer teams that play**: a 2-3-1 that slides with the ball, support runs and late runs
+  into the box, goal-side marking, crosses from the byline, and keepers that read the shot off the
+  ball's flight and dive (sometimes the wrong way).
+- **Feel**: a ball with real drag, bounce, curl and a shrinking shadow, a streak behind a struck
+  shot, posts that ring, a net that bulges, thousands of fans who rise as the ball nears goal and
+  erupt with fireworks and LED boards flashing GOAL.
+
+## Controls
+
+| Keys | |
+| --- | --- |
+| WASD / arrows | move (Shift sprints) |
+| Mouse | aim |
+| Hold left click / J | charge and release a shot |
+| Right click / K | pass to the highlighted team-mate (without the ball: call a press) |
+| Space / L | lofted through ball (without the ball: slide tackle) |
+| Left click (no ball) | tackle |
+| E / Q | switch player |
+| 1, 2, 3 | Deep Block, Balanced, High Press |
+| C · P · M | camera · pause · mute |
+
+## Run it
+
+```
+node serve.ts          # then open http://localhost:8080
+```
+
+The game is static files in `game/`; three.js r170 is vendored as `game/vendor/three.module.min.js`
+(MIT, from the npm package). Everything else, art and sound included, is drawn or synthesised by
+the game's own code.
+
+## Layout
+
+- `game/src/` — the simulation (`world.js`, `ball-physics.js`, `ball-control.js`,
+  `player-movement.js`, `team-ai.js`, `carrier-decisions.js`, `goalkeeper-ai.js`,
+  `human-control.js`, `match-rules.js`), the 3D view (`scene-renderer.js`, `pitch-builder.js`,
+  `stadium-builder.js`, `crowd.js`, `player-model.js`, `ball-model.js`, `field-markers.js`,
+  `goal-effects.js`, `camera-director.js`), and the screens (`hud.js`, `screens.js`,
+  `sound-effects.js`, `input.js`, `shot-scenes.js`).
+- `screenshots/` — taken by `node tools/take-shots.mjs` from the game's own `?shot=` scenes.
+- `main.ts` — the make.fun hand-in: copies `game/` and `screenshots/` and writes `dossier.json`.
+- `tools/sim-check.mjs` — plays whole computer-vs-computer matches in Node to tune the AI.
+
+MIT licensed.

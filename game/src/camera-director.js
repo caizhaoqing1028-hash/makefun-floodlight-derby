@@ -28,14 +28,15 @@ function framing(dir, world, time) {
   const bx = ball.x + ball.vx * lead, bz = ball.z + ball.vz * lead;
   if (dir.override) return dir.override(world, time);
   if (world.phase === 'goal') {
+    // Goal cam: in front of the goal and to one side, looking into the bulging net.
     const side = Math.sign(ball.x) || 1;
     const t = world.phaseTime;
-    const angle = 0.65 - t * 0.12;
-    const gx = side * (PITCH.halfLength - 6);
+    const across = -(Math.sign(ball.z) || 1);
+    const push = Math.min(1, t / 3.5);
     return {
-      eye: new THREE.Vector3(gx - side * Math.cos(angle) * 15, 5.5 + t * 0.6, Math.sin(angle) * 15 + 4),
-      focus: new THREE.Vector3(side * (PITCH.halfLength - 9), 1.2, ball.z * 0.3),
-      fov: 42,
+      eye: new THREE.Vector3(side * (PITCH.halfLength - 15 + push * 3), 4.2 + push * 0.8, across * (8.5 - push * 1.5)),
+      focus: new THREE.Vector3(side * (PITCH.halfLength - 1), 1.3, ball.z * 0.25),
+      fov: 44,
     };
   }
   if (world.phase === 'fulltime' || world.phase === 'halftime') {
@@ -43,9 +44,11 @@ function framing(dir, world, time) {
     return { eye: new THREE.Vector3(Math.sin(a) * 62, 34, Math.cos(a) * 52), focus: new THREE.Vector3(0, 0, 0), fov: 40 };
   }
   if (dir.mode === 'wide') {
+    // The whole pitch, both goals in view; it drifts a little with play unless held centred.
+    const drift = dir.holdCentre ? 0 : 1;
     return {
-      eye: new THREE.Vector3(clamp(bx * 0.35, -10, 10), 40, PITCH.halfWidth + 40),
-      focus: new THREE.Vector3(clamp(bx * 0.4, -12, 12), 0, 1.5),
+      eye: new THREE.Vector3(clamp(bx * 0.2, -5, 5) * drift, 40, PITCH.halfWidth + 40),
+      focus: new THREE.Vector3(clamp(bx * 0.22, -6, 6) * drift, 0, 1.5),
       fov: 40,
     };
   }

@@ -4,8 +4,9 @@
 import { KICK, PITCH } from './config.js';
 import { attackGoalX, clamp } from './pitch-math.js';
 import { loftTo, passTo, shootAt, startSlide, tryTackle } from './ball-control.js';
-import { steerBy } from './player-movement.js';
+import { steerBy, steerTo } from './player-movement.js';
 import { nearestOpponent } from './carrier-decisions.js';
+import { interceptPoint } from './team-ai.js';
 
 function nearestTo(team, x, z, exclude) {
   let best = null, bd = Infinity;
@@ -72,7 +73,12 @@ export function applyHumanControl(world, intent, dt) {
   }
   const p = world.controlled;
   const setPieceTaker = world.phase !== 'play' && world.setPiece && world.setPiece.taker === p;
-  if (!setPieceTaker) steerBy(p, intent.moveX, intent.moveZ, intent.sprint);
+  const hands = Math.hypot(intent.moveX, intent.moveZ) > 0.1;
+  if (!setPieceTaker && !hands && ball.intended === p) {
+    // Assisted first touch: with no keys held, the receiver goes to meet the pass.
+    const ip = interceptPoint(world, p);
+    steerTo(p, ip.x, ip.z, Math.hypot(ip.x - p.x, ip.z - p.z) > 3);
+  } else if (!setPieceTaker) steerBy(p, intent.moveX, intent.moveZ, intent.sprint);
 
   const aimX = intent.aim ? intent.aim.x : p.x + Math.cos(p.facing) * 10;
   const aimZ = intent.aim ? intent.aim.z : p.z + Math.sin(p.facing) * 10;

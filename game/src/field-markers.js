@@ -95,7 +95,7 @@ export function updateFieldMarkers(m, world, time, intent) {
   }
   const team = world.humanTeam >= 0 ? world.teams[world.humanTeam] : null;
   const c = world.controlled;
-  const show = !!(team && c && world.phase !== 'fulltime');
+  const show = !!(team && c && world.phase !== 'fulltime' && world.phase !== 'goal' && world.phase !== 'halftime');
   m.halo.visible = m.stamina.visible = m.arrow.visible = m.tag.visible = show;
   m.target.visible = false;
   m.aim.visible = false;

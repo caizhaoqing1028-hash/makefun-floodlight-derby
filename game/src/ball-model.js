@@ -86,6 +86,9 @@ const spinQ = new THREE.Quaternion();
 
 export function updateBallModel(model, ball, camera, dt) {
   model.mesh.position.set(ball.x, ball.y, ball.z);
+  // Seen from a distant camera the ball is drawn a little larger, so it still reads at speed.
+  const far = Math.min(1.9, Math.max(1, camera.position.distanceTo(model.mesh.position) / 26));
+  model.mesh.scale.setScalar(far);
   axis.set(ball.rollAxisX, 0, ball.rollAxisZ);
   if (axis.lengthSq() > 0) {
     const step = ball.roll - (model.lastRoll || 0);
@@ -115,7 +118,7 @@ export function updateBallModel(model, ball, camera, dt) {
     // Side vector: across the path, facing the camera.
     let sx = dy * camDir.z - dz * camDir.y, sy = dz * camDir.x - dx * camDir.z, sz = dx * camDir.y - dy * camDir.x;
     const sl = Math.hypot(sx, sy, sz) || 1;
-    const w = BALL.radius * 0.9 * (1 - i / model.trailCount);
+    const w = BALL.radius * 0.9 * far * (1 - i / model.trailCount);
     sx = (sx / sl) * w; sy = (sy / sl) * w; sz = (sz / sl) * w;
     pos.set([a.x + sx, a.y + sy, a.z + sz, a.x - sx, a.y - sy, a.z - sz], i * 6);
     const fade = (1 - i / model.trailCount) * Math.min(1, Math.max(0, (a.s - 13) / 10));

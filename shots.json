@@ -1,0 +1,6 @@
+[
+  { "name": "1-match.jpg", "query": "?shot=match&seed=17&cam=wide&hint=0" },
+  { "name": "2-goal.jpg", "query": "?shot=goal&seed=17&nth=3&hint=0" },
+  { "name": "3-shot.jpg", "query": "?shot=shot&seed=17&mentality=2" },
+  { "name": "4-fulltime.jpg", "query": "?shot=fulltime&seed=17" }
+]

@@ -11,6 +11,7 @@ import { CAMERA_MODES, CAMERA_LABELS } from './camera-director.js';
 import { createSound, unlockSound, setMuted, playWhistle, playKick, playPost, playNet, updateCrowdSound } from './sound-effects.js';
 import { buildShotScene } from './shot-scenes.js';
 import { showBanner } from './hud.js';
+import { loadModelLibrary } from './model-library.js';
 
 const canvas = document.getElementById('stage');
 const hudRoot = document.getElementById('hud');
@@ -96,7 +97,7 @@ function frame(now) {
           bannerForEvents(hud, world, events, clock);
           soundForEvents(events);
           if (events.some((e) => e.type === 'fulltime')) {
-            setTimeout(() => showFullTime(screens, world, () => { screens.innerHTML = ''; newMatch(); }, () => menu()), 2200);
+            setTimeout(() => { hudRoot.style.visibility = 'hidden'; showFullTime(screens, world, () => { screens.innerHTML = ''; hudRoot.style.visibility = ''; newMatch(); }, () => menu()); }, 2200);
           }
         }
       }
@@ -130,6 +131,9 @@ function menu() {
   });
 }
 
+/** A read-only handle for play-testing from the browser console. */
+window.floodlightDerby = { world: () => world, view: () => view };
+
 window.addEventListener('pointerdown', () => unlockSound(sound));
 window.addEventListener('keydown', () => unlockSound(sound));
 
@@ -140,6 +144,7 @@ function startShot(name) {
   startMatch(scene.world);
   const cam = params.get('cam');
   if (cam) view.director.mode = cam;
+  view.director.holdCentre = params.get('centre') === '1';
   reactToEvents(view, world, scene.events);
   bannerForEvents(hud, world, scene.events, 0);
   let intent = null;
@@ -161,12 +166,13 @@ function startShot(name) {
     renderMatch(view, world, t, STEP, intent);
   }
   updateHud(hud, world, t);
-  if (name === 'fulltime') showFullTime(screens, world, () => {}, () => {});
+  if (name === 'fulltime') { hudRoot.style.visibility = 'hidden'; showFullTime(screens, world, () => {}, () => {}); }
   document.body.classList.add('shot');
   if (params.get('hint') === '0') hud.hint.style.display = 'none';
   requestAnimationFrame(() => requestAnimationFrame(() => { window.__shotReady = true; }));
 }
 
+await loadModelLibrary();
 if (params.get('shot')) startShot(params.get('shot'));
 else {
   menu();

@@ -111,16 +111,33 @@ function release(world, p, vx, vy, vz, spin = 0) {
   p.facing = Math.atan2(vz, vx);
 }
 
-/** A ground pass to a team-mate, led to where they are running. */
+/**
+ * The strike speed a rolling ball needs to cover `distance` and still arrive at `arrival` m/s,
+ * from the rolling law in ball-physics (slowing by a + b*v each second).
+ */
+export function rollingPassSpeed(distance, arrival = 7) {
+  const a = BALL.rollFriction, b = 0.22;
+  const f = (v) => v / b - (a / (b * b)) * Math.log(a + b * v);
+  const goal = distance + f(arrival);
+  let lo = arrival, hi = 40;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (f(mid) < goal) lo = mid; else hi = mid;
+  }
+  return lo;
+}
+
+/** A ground pass to a team-mate, led to where they are running, weighted to arrive at a jog. */
 export function passTo(world, p, mate, weight = 1) {
   const ball = world.ball;
   let tx = mate.x, tz = mate.z;
   const d0 = Math.hypot(tx - ball.x, tz - ball.z);
-  const t = d0 / 16;
-  tx += mate.vx * t * 0.9; tz += mate.vz * t * 0.9;
+  const t = d0 / ((rollingPassSpeed(d0) + 7) / 2);
+  tx += mate.vx * t * 0.85; tz += mate.vz * t * 0.85;
   const d = Math.hypot(tx - ball.x, tz - ball.z);
-  const speed = clamp((d * 0.95 + 7.5) * weight, KICK.passMin, KICK.passMax);
-  release(world, p, ((tx - ball.x) / d) * speed, 0.6, ((tz - ball.z) / d) * speed, 0);
+  const speed = clamp(rollingPassSpeed(d, 6.5 + d * 0.08) * weight, KICK.passMin, KICK.passMax);
+  release(world, p, ((tx - ball.x) / d) * speed, 0, ((tz - ball.z) / d) * speed, 0);
+  ball.y = BALL.radius;
   ball.intended = mate;
   world.pendingPass = { from: p, to: mate };
   p.stats.passes += 1;

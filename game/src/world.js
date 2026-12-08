@@ -12,9 +12,9 @@ import { applyMatchRules, setupKickoff } from './match-rules.js';
 import { applyHumanControl } from './human-control.js';
 
 export const DIFFICULTY = {
-  easy: { label: 'Sunday League', keeper: 0.74, tackleRate: 0.9, shootBias: -0.1 },
-  normal: { label: 'Pro', keeper: 0.9, tackleRate: 1.5, shootBias: 0 },
-  hard: { label: 'Legend', keeper: 0.96, tackleRate: 2.4, shootBias: 0.05 },
+  easy: { label: 'Sunday League', keeper: 0.9, tackleRate: 0.9, shootBias: -0.1 },
+  normal: { label: 'Pro', keeper: 1.08, tackleRate: 1.5, shootBias: 0 },
+  hard: { label: 'Legend', keeper: 1.15, tackleRate: 2.4, shootBias: 0.05 },
 };
 
 function createTeam(index, def, dir, isHuman) {

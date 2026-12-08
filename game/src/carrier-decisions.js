@@ -30,7 +30,7 @@ export function shotValue(world, p) {
     const zAtO = p.z + (0 - p.z) * (ahead / Math.abs(gx - p.x));
     if (Math.abs(o.z - zAtO) < 1.3 && !o.isKeeper) blockers += 1;
   }
-  const value = 1.5 - d / 19 - angle * 0.5 - blockers * 0.22 + (d < 12 ? 0.3 : 0);
+  const value = 1.62 - d / 18 - angle * 0.45 - blockers * 0.2 + (d < 12 ? 0.3 : 0) + (p.role === 'ST' ? 0 : 0.12);
   return { value, d };
 }
 
@@ -57,9 +57,9 @@ export function decideWithBall(world, p, dt) {
     p.decisionTimer = rng.range(0.22, 0.48);
     const myProgress = progressOf(team, p.x);
     const shot = shotValue(world, p);
-    let best = { kind: 'dribble', value: 0.42 + Math.min(pressure.distance, 8) / 8 * 0.35 - (myProgress > 60 ? 0.25 : 0) };
+    let best = { kind: 'dribble', value: 0.42 + Math.min(pressure.distance, 8) / 8 * 0.35 - (myProgress > 60 ? 0.25 : myProgress > 50 ? 0.12 : 0) };
     if (shot.value > 0) {
-      const v = shot.value + (pressure.distance < 2 ? 0.1 : 0) + world.difficulty.shootBias;
+      const v = shot.value + (pressure.distance < 2 ? 0.1 : 0) + world.difficulty.shootBias + rng.next() * 0.22;
       if (v > best.value) best = { kind: 'shoot', value: v };
     }
     for (const mate of team.players) {
@@ -73,6 +73,8 @@ export function decideWithBall(world, p, dt) {
       if (lane < 1.1) v -= 0.65;
       if (pressure.distance < 2.2) v += 0.15;
       if (mate.isKeeper) v -= 0.35;
+      // Reward finding a late runner in the box.
+      if (progressOf(team, mate.x) > 53 && Math.abs(mate.z) < 10 && mate.role !== 'ST') v += 0.22;
       v += rng.next() * 0.12;
       if (v > best.value) best = { kind: 'pass', value: v, mate, lane };
     }

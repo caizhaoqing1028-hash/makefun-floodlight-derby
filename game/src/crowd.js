@@ -1,29 +1,52 @@
-// Thousands of fans on the terraces, drawn as two instanced meshes (bodies in club colours, heads)
-// and animated on the GPU: an idle sway, a roar that lifts them on a chance, and a leap for a goal.
+// Thousands of fans on the terraces, drawn as instanced meshes from the Blender-modelled fan
+// (body and head, and a separate pair of arms) in club colours, animated on the GPU: an idle
+// sway, arms that go up and wave as the ball nears goal, and a leap with both arms high for a goal.
 import * as THREE from 'three';
+import { modelLibrary } from './model-library.js';
 
-function fanMaterial(color, uniforms) {
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.85 });
+const SHARED = `
+attribute vec3 aFan;
+uniform float uTime;
+uniform vec2 uExcite;
+varying float vFanY;
+varying float vSkin;
+float fanExcite() { return mix(uExcite.x, uExcite.y, aFan.y); }
+float fanJump(float excite) { return max(0.0, sin(uTime * (7.0 + aFan.z * 3.0) + aFan.x * 6.283)) * 0.6 * excite; }
+`;
+
+function fanMaterial(uniforms, arms) {
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uExcite = uniforms.uExcite;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aFan;\nuniform float uTime;\nuniform vec2 uExcite;')
+      .replace('#include <common>', `#include <common>\n${SHARED}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        float side = aFan.y;
-        float excite = mix(uExcite.x, uExcite.y, side);
-        float phase = aFan.x;
-        float idle = sin(uTime * (1.3 + aFan.z) + phase * 6.283) * 0.05;
-        float jump = max(0.0, sin(uTime * (7.0 + aFan.z * 3.0) + phase * 6.283)) * 0.75 * excite;
-        transformed.y += idle + jump;
-        transformed.x += sin(uTime * 2.0 + phase * 12.0) * 0.04 * (0.4 + excite);`);
+        float excite = fanExcite();
+        vFanY = position.y;
+        vSkin = aFan.z;
+        ${arms ? `
+        // Arms: swing up about the shoulder, higher and wilder with excitement.
+        float s = sign(position.x);
+        float wave = sin(uTime * (5.0 + aFan.z * 4.0) + aFan.x * 9.0);
+        float raise = 0.12 + excite * (1.9 + 0.6 * wave) + step(0.93, aFan.x) * (1.2 + 0.5 * wave);
+        vec2 rel = vec2(transformed.x - s * 0.22, transformed.y - 0.66);
+        float a = s * raise;
+        transformed.x = s * 0.22 + rel.x * cos(a) - rel.y * sin(a);
+        transformed.y = 0.66 + rel.x * sin(a) + rel.y * cos(a);` : ''}
+        transformed.y += sin(uTime * (1.3 + aFan.z) + aFan.x * 6.283) * 0.04 + fanJump(excite);
+        transformed.x += sin(uTime * 2.0 + aFan.x * 12.0) * 0.04 * (0.4 + excite);`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vFanY;\nvarying float vSkin;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        ${arms ? '' : 'if (vFanY > 0.74) diffuseColor.rgb = mix(vec3(0.93, 0.74, 0.6), vec3(0.32, 0.2, 0.13), vSkin);'}`);
   };
   return mat;
 }
 
 /**
- * Seat fans on every stand. teams[0] is home: its fans fill the east end and most of the main
- * stand; the away end is to the west.
+ * Seat fans on every stand. teams[0]'s fans fill the east end and lean to the east half of the
+ * long stands; the away end is to the west.
  */
 export function buildCrowd(scene, stadium, teams, random) {
   const uniforms = { uTime: { value: 0 }, uExcite: { value: new THREE.Vector2(0, 0) } };
@@ -35,56 +58,84 @@ export function buildCrowd(scene, stadium, teams, random) {
     const perRow = Math.floor((s.length - 2) / spacing);
     for (let r = 0; r < rows; r++) {
       for (let i = 0; i < perRow; i++) {
-        if (random.next() < 0.1) continue;
+        if (random.next() < 0.08) continue;
         const lx = -s.length / 2 + 1 + i * spacing + (random.next() - 0.5) * 0.2;
         const ly = (r + 1) * (s.rise / rows);
         const lz = (r + 0.5) * (s.depth / rows);
         const v = new THREE.Vector3(lx, ly, lz).applyMatrix4(s.stand.matrixWorld);
-        // Which club this fan follows, by end of the ground and a little mixing.
         let side;
-        if (s.axis === 'east') side = random.next() < 0.88 ? 0 : 1;
-        else if (s.axis === 'west') side = random.next() < 0.88 ? 1 : 0;
-        else side = (lx > 0 ? 0.62 : 0.38) > random.next() ? 0 : 1;
-        seats.push({ v, side });
+        if (s.axis === 'east') side = random.next() < 0.9 ? 0 : 1;
+        else if (s.axis === 'west') side = random.next() < 0.9 ? 1 : 0;
+        else side = (v.x > 0 ? 0.65 : 0.35) > random.next() ? 0 : 1;
+        // Face the pitch: the stand's local +z runs away from it.
+        const face = s.stand.rotation.y + Math.PI;
+        seats.push({ v, side, face, stand: s });
       }
     }
   }
   const count = seats.length;
-  const bodyGeo = new THREE.CapsuleGeometry(0.21, 0.42, 2, 6);
-  bodyGeo.translate(0, 0.43, 0);
-  const headGeo = new THREE.SphereGeometry(0.15, 8, 6);
-  headGeo.translate(0, 0.98, 0);
+  const lib = modelLibrary();
+  let bodyGeo = lib && lib.get('fan_body');
+  let armGeo = lib && lib.get('fan_arms');
+  if (!bodyGeo) {
+    bodyGeo = new THREE.CapsuleGeometry(0.21, 0.42, 2, 6);
+    bodyGeo.translate(0, 0.43, 0);
+  }
+  if (!armGeo) {
+    const l = new THREE.CapsuleGeometry(0.05, 0.36, 2, 6); l.translate(-0.22, 0.44, 0);
+    const r = new THREE.CapsuleGeometry(0.05, 0.36, 2, 6); r.translate(0.22, 0.44, 0);
+    armGeo = mergeTwo(l, r);
+  }
+  bodyGeo = bodyGeo.clone();
+  armGeo = armGeo.clone();
   const fan = new Float32Array(count * 3);
-  const bodies = new THREE.InstancedMesh(bodyGeo, fanMaterial(0xffffff, uniforms), count);
-  const heads = new THREE.InstancedMesh(headGeo, fanMaterial(0xffffff, uniforms), count);
+  const bodies = new THREE.InstancedMesh(bodyGeo, fanMaterial(uniforms, false), count);
+  const arms = new THREE.InstancedMesh(armGeo, fanMaterial(uniforms, true), count);
   const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const sc = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
   const c = new THREE.Color();
-  const skins = ['#f1c7a5', '#d9a07b', '#a86b4a', '#7a4a32', '#e8b896', '#5c3826'];
   for (let i = 0; i < count; i++) {
     const s = seats[i];
-    const scale = 0.9 + random.next() * 0.22;
-    m.makeScale(scale, scale, scale);
-    m.setPosition(s.v);
+    const k = 0.92 + random.next() * 0.2;
+    q.setFromAxisAngle(up, s.face);
+    sc.set(k, k, k);
+    m.compose(s.v, q, sc);
     bodies.setMatrixAt(i, m);
-    heads.setMatrixAt(i, m);
+    arms.setMatrixAt(i, m);
     const palette = teams[s.side].fans;
     const roll = random.next();
     c.set(roll < 0.55 ? palette[0] : roll < 0.75 ? palette[1] : roll < 0.9 ? palette[2] : palette[3]);
-    c.multiplyScalar(0.75 + random.next() * 0.35);
+    c.multiplyScalar(0.78 + random.next() * 0.3);
     bodies.setColorAt(i, c);
-    c.set(random.pick(skins));
-    heads.setColorAt(i, c);
+    arms.setColorAt(i, c);
     fan[i * 3] = random.next();
     fan[i * 3 + 1] = s.side;
     fan[i * 3 + 2] = random.next();
   }
   const attr = new THREE.InstancedBufferAttribute(fan, 3);
   bodyGeo.setAttribute('aFan', attr);
-  headGeo.setAttribute('aFan', attr);
-  bodies.instanceMatrix.needsUpdate = true;
+  armGeo.setAttribute('aFan', attr);
   scene.add(bodies);
-  scene.add(heads);
-  return { bodies, heads, uniforms, excite: [0, 0], count };
+  scene.add(arms);
+  return { bodies, arms, uniforms, excite: [0, 0], count, seats };
+}
+
+function mergeTwo(a, b) {
+  const pa = a.attributes.position.array, pb = b.attributes.position.array;
+  const na = a.attributes.normal.array, nb = b.attributes.normal.array;
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(pa.length + pb.length); pos.set(pa); pos.set(pb, pa.length);
+  const nor = new Float32Array(na.length + nb.length); nor.set(na); nor.set(nb, na.length);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  const ia = a.index.array, ib = b.index.array, off = pa.length / 3;
+  const idx = new Uint32Array(ia.length + ib.length);
+  idx.set(ia);
+  for (let i = 0; i < ib.length; i++) idx[ia.length + i] = ib[i] + off;
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  return geo;
 }
 
 /** Ease each end's excitement toward its target, and advance the sway. */

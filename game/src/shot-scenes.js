@@ -41,6 +41,14 @@ export function buildShotScene(name, seed, params) {
     runUntil(world, (w) => (w.half - 1) * 45 + (w.halfClock / MATCH.realSecondsPerHalf) * 45 >= at && w.phase === 'play', keepTail);
     // Then wait for a moment with the ball moving between players in midfield or attack.
     runUntil(world, (w) => w.phase === 'play' && w.ball.owner && Math.abs(w.ball.x) < PITCH.halfLength - 8 && w.ball.owner.team === Number(params.get('team') || 0) && !w.ball.owner.isKeeper, keepTail);
+    if (params.get('moment') === 'shot') {
+      // Hold the frame just after one of our players strikes a shot: ball in flight, keeper set.
+      const team = Number(params.get('team') || 0);
+      const skip = Number(params.get('skipShots') || 0);
+      let seen = 0;
+      runUntil(world, (w) => w.events.some((e) => e.type === 'shot' && e.player.team === team) && seen++ >= skip, keepTail);
+      events.push(...tail.filter((e) => e.type === 'shot').slice(-1));
+    }
     const extra = Number(params.get('extra') || 0);
     for (let i = 0; i < extra; i++) { stepWorld(world, STEP, null); world.events.length = 0; }
   } else if (name === 'goal') {

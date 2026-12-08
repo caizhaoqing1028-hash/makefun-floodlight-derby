@@ -62,10 +62,10 @@ export function runGoalkeeper(world, team, dt) {
     team.shotRead = true;
     const speed = Math.hypot(ball.vx, ball.vz);
     const lateral = Math.abs(shot.z - keeper.z);
-    const high = shot.y > 1.6 ? 0.12 : 0;
-    const corner = Math.abs(shot.z) > PITCH.goalWidth / 2 - 0.9 ? 0.14 : 0;
-    let chance = world.difficulty.keeper - lateral * 0.07 - Math.max(0, speed - 22) * 0.014 - high - corner;
-    if (shot.t < 0.24) chance -= 0.12;
+    const high = shot.y > 1.6 ? 0.08 : 0;
+    const corner = Math.abs(shot.z) > PITCH.goalWidth / 2 - 0.8 ? 0.12 : 0;
+    let chance = world.difficulty.keeper - lateral * 0.055 - Math.max(0, speed - 24) * 0.012 - high - corner;
+    if (shot.t < 0.22) chance -= 0.1;
     const save = world.rng.chance(clamp(chance, 0.08, 0.95));
     const inFrame = Math.abs(shot.z) < PITCH.goalWidth / 2 && shot.y < PITCH.goalHeight;
     if (save || !inFrame) {

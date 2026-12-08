@@ -84,7 +84,7 @@ export function showFullTime(root, world, onRematch, onMenu) {
   const stats = matchStats(world).map(([name, va, vb, na, nb]) => {
     const x = na ?? va, y = nb ?? vb;
     const total = (x + y) || 1;
-    return `<div class="name">${name}</div><div class="stat"><span>${va}</span><div class="bars"><div style="width:${(x / total) * 100}%;background:${a.def.shirt}"></div><div style="flex:1;background:${b.def.shirt}"></div></div><span class="v2">${vb}</span></div>`;
+    return `<div class="stat"><span>${va}</span><div><div class="name">${name}</div><div class="bars"><div style="width:${(x / total) * 100}%;background:${a.def.shirt}"></div><div style="flex:1;background:${b.def.shirt}"></div></div></div><span class="v2">${vb}</span></div>`;
   }).join('');
   const motm = playerOfTheMatch(world);
   const winner = a.score === b.score ? 'HONOURS EVEN' : `${(a.score > b.score ? a : b).def.name.toUpperCase()} WIN`;

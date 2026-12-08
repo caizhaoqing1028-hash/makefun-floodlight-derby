@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { PITCH } from './config.js';
 
 const STAND_GAP = PITCH.runoff + 3.2;
+/** The benches sit under the broadcast camera, where they only block the near touchline. */
+const BUILD_DUGOUTS = false;
 
 function skyDome(scene) {
   const geo = new THREE.SphereGeometry(400, 32, 16);
@@ -159,14 +161,13 @@ function buildFloodlights(scene) {
 
 function buildDugouts(scene, teams) {
   for (const t of [-1, 1]) {
-    const shell = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.6, 1.6, 7, 16, 1, true, 0, Math.PI),
-      new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.35, roughness: 0.1, side: THREE.DoubleSide }),
-    );
-    shell.rotation.z = Math.PI / 2;
-    shell.rotation.y = Math.PI / 2;
-    shell.position.set(t * 9, 0.2, PITCH.halfWidth + 4.6);
-    scene.add(shell);
+    const frame = new THREE.MeshStandardMaterial({ color: 0x2b3142, roughness: 0.6, metalness: 0.3 });
+    const back = new THREE.Mesh(new THREE.BoxGeometry(7, 2.1, 0.2), frame);
+    back.position.set(t * 9, 1.05, PITCH.halfWidth + 6.2);
+    scene.add(back);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(7, 0.12, 1.8), new THREE.MeshStandardMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.45, roughness: 0.1 }));
+    roof.position.set(t * 9, 2.1, PITCH.halfWidth + 5.4);
+    scene.add(roof);
     const bench = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.5, 0.8), new THREE.MeshStandardMaterial({ color: new THREE.Color(teams[t < 0 ? 0 : 1].shirt), roughness: 0.6 }));
     bench.position.set(t * 9, 0.4, PITCH.halfWidth + 5.6);
     scene.add(bench);
@@ -197,7 +198,7 @@ export function buildStadium(scene, teams) {
   scene.add(group);
   const boards = buildBoards(scene, teams);
   const lights = buildFloodlights(scene);
-  buildDugouts(scene, teams);
+  if (BUILD_DUGOUTS) buildDugouts(scene, teams);
   return { group, seats: seatsOut, boards, lights };
 }
 
