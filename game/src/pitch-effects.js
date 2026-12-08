@@ -56,6 +56,11 @@ function emit(fx, x, y, z, vx, vy, vz, s, life, color) {
   fx.size[i] = s; fx.life[i] = life; fx.maxLife[i] = life;
 }
 
+function teamGlow(fx, world, p) {
+  if (!fx.glow) fx.glow = world.teams.map((t) => { const c = new THREE.Color(t.def.ring); return [c.r * 1.3, c.g * 1.3, c.b * 1.3]; });
+  return fx.glow[p.team];
+}
+
 function turfBurst(fx, x, z, dirX, dirZ, count, power, random) {
   for (let k = 0; k < count; k++) {
     const spread = (random.next() - 0.5) * 2.2;
@@ -99,8 +104,15 @@ export function updatePitchEffects(fx, world, dt, random) {
       if (t <= 0) {
         const dirX = -p.vx / (speed || 1), dirZ = -p.vz / (speed || 1);
         if (p.state === 'slide') turfBurst(fx, p.x, p.z, -dirX, -dirZ, 5, 4, random);
-        else turfBurst(fx, p.x + dirX * 0.2, p.z + dirZ * 0.2, dirX, dirZ, 2, 1.6, random);
-        t = p.state === 'slide' ? 0.03 : 0.09;
+        else {
+          turfBurst(fx, p.x + dirX * 0.2, p.z + dirZ * 0.2, dirX, dirZ, 2, 1.6, random);
+          // A sprint leaves a short streak of club-coloured light: stamina being spent.
+          const glow = teamGlow(fx, world, p);
+          for (let k = 0; k < 3; k++) {
+            emit(fx, p.x + dirX * (0.3 + k * 0.25), 0.35 + random.next() * 0.9, p.z + dirZ * (0.3 + k * 0.25), dirX * 0.6, 0.2, dirZ * 0.6, 0.11, 0.32, glow);
+          }
+        }
+        t = p.state === 'slide' ? 0.03 : 0.06;
       }
     }
     fx.timers.set(key, t);

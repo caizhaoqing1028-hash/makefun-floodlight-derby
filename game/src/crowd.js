@@ -6,42 +6,74 @@ import { modelLibrary } from './model-library.js';
 
 const SHARED = `
 attribute vec3 aFan;
+attribute float aPart;
 uniform float uTime;
 uniform vec2 uExcite;
-varying float vFanY;
-varying float vSkin;
+varying float vPart;
+varying vec3 vFanSeed;
 float fanExcite() { return mix(uExcite.x, uExcite.y, aFan.y); }
 float fanJump(float excite) { return max(0.0, sin(uTime * (7.0 + aFan.z * 3.0) + aFan.x * 6.283)) * 0.6 * excite; }
 `;
 
+/**
+ * Parts of a supporter, by aPart: 0 shirt (the instance's club colour), 1 skin, 2 hair,
+ * 3 scarf (the club's second colour), 4 trousers.
+ */
 function fanMaterial(uniforms, arms) {
-  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uniforms.uTime;
     shader.uniforms.uExcite = uniforms.uExcite;
+    shader.uniforms.uScarf = uniforms.uScarf;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${SHARED}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         float excite = fanExcite();
-        vFanY = position.y;
-        vSkin = aFan.z;
+        vPart = aPart;
+        vFanSeed = aFan;
         ${arms ? `
         // Arms: swing up about the shoulder, higher and wilder with excitement.
         float s = sign(position.x);
         float wave = sin(uTime * (5.0 + aFan.z * 4.0) + aFan.x * 9.0);
-        float raise = 0.12 + excite * (1.9 + 0.6 * wave) + step(0.93, aFan.x) * (1.2 + 0.5 * wave);
-        vec2 rel = vec2(transformed.x - s * 0.22, transformed.y - 0.66);
+        float raise = 0.15 + excite * (1.9 + 0.6 * wave) + step(0.93, aFan.x) * (1.2 + 0.5 * wave);
+        vec2 rel = vec2(transformed.x - s * 0.24, transformed.y - 0.68);
         float a = s * raise;
-        transformed.x = s * 0.22 + rel.x * cos(a) - rel.y * sin(a);
-        transformed.y = 0.66 + rel.x * sin(a) + rel.y * cos(a);` : ''}
+        transformed.x = s * 0.24 + rel.x * cos(a) - rel.y * sin(a);
+        transformed.y = 0.68 + rel.x * sin(a) + rel.y * cos(a);` : ''}
         transformed.y += sin(uTime * (1.3 + aFan.z) + aFan.x * 6.283) * 0.04 + fanJump(excite);
         transformed.x += sin(uTime * 2.0 + aFan.x * 12.0) * 0.04 * (0.4 + excite);`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vFanY;\nvarying float vSkin;')
+      .replace('#include <common>', '#include <common>\nvarying float vPart;\nvarying vec3 vFanSeed;\nuniform vec3 uScarf[2];')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        ${arms ? '' : 'if (vFanY > 0.74) diffuseColor.rgb = mix(vec3(0.93, 0.74, 0.6), vec3(0.32, 0.2, 0.13), vSkin);'}`);
+        vec3 skin = mix(vec3(0.94, 0.75, 0.6), vec3(0.3, 0.19, 0.12), vFanSeed.z);
+        float h = fract(vFanSeed.x * 7.13);
+        vec3 hair = h < 0.4 ? vec3(0.07, 0.05, 0.04) : h < 0.7 ? vec3(0.25, 0.15, 0.08) : h < 0.85 ? vec3(0.75, 0.6, 0.35) : vec3(0.5, 0.5, 0.52);
+        vec3 scarf = vFanSeed.y < 0.5 ? uScarf[0] : uScarf[1];
+        if (vPart > 0.5 && vPart < 1.5) diffuseColor.rgb = skin;
+        else if (vPart > 1.5 && vPart < 2.5) diffuseColor.rgb = hair;
+        else if (vPart > 2.5 && vPart < 3.5) diffuseColor.rgb = scarf;
+        else if (vPart > 3.5) diffuseColor.rgb = mix(vec3(0.08, 0.1, 0.16), vec3(0.18, 0.2, 0.26), vFanSeed.z);`);
   };
   return mat;
+}
+
+/** Join modelled parts into one geometry, tagging each vertex with its part number. */
+function assemble(parts) {
+  const pos = [], nor = [], tag = [], idx = [];
+  for (const [geo, part] of parts) {
+    const base = pos.length / 3;
+    const p = geo.attributes.position.array, n = geo.attributes.normal.array;
+    for (let i = 0; i < p.length; i++) { pos.push(p[i]); nor.push(n[i]); }
+    for (let i = 0; i < p.length / 3; i++) tag.push(part);
+    const ix = geo.index.array;
+    for (let i = 0; i < ix.length; i++) idx.push(ix[i] + base);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('aPart', new THREE.Float32BufferAttribute(tag, 1));
+  geo.setIndex(idx);
+  return geo;
 }
 
 /**
@@ -49,9 +81,10 @@ function fanMaterial(uniforms, arms) {
  * long stands; the away end is to the west.
  */
 export function buildCrowd(scene, stadium, teams, random) {
-  const uniforms = { uTime: { value: 0 }, uExcite: { value: new THREE.Vector2(0, 0) } };
+  const scarves = teams.map((t) => new THREE.Color(t.shirtTrim === '#ffffff' ? t.socks : t.shirtTrim));
+  const uniforms = { uTime: { value: 0 }, uExcite: { value: new THREE.Vector2(0, 0) }, uScarf: { value: scarves } };
   const seats = [];
-  const spacing = 0.78;
+  const spacing = 0.84;
   for (const s of stadium.seats) {
     s.stand.updateMatrixWorld(true);
     const rows = 12;
@@ -75,19 +108,18 @@ export function buildCrowd(scene, stadium, teams, random) {
   }
   const count = seats.length;
   const lib = modelLibrary();
-  let bodyGeo = lib && lib.get('fan_body');
-  let armGeo = lib && lib.get('fan_arms');
-  if (!bodyGeo) {
-    bodyGeo = new THREE.CapsuleGeometry(0.21, 0.42, 2, 6);
-    bodyGeo.translate(0, 0.43, 0);
+  let bodyGeo, armGeo;
+  if (lib && lib.get('fan_shirt')) {
+    bodyGeo = assemble([[lib.get('fan_shirt'), 0], [lib.get('fan_skin'), 1], [lib.get('fan_hair'), 2], [lib.get('fan_scarf'), 3], [lib.get('fan_legs'), 4]]);
+    armGeo = assemble([[lib.get('fan_arm_sleeves'), 0], [lib.get('fan_arm_hands'), 1]]);
+  } else {
+    const torso = new THREE.CapsuleGeometry(0.21, 0.42, 2, 6); torso.translate(0, 0.43, 0);
+    const head = new THREE.SphereGeometry(0.12, 8, 6); head.translate(0, 0.9, 0);
+    bodyGeo = assemble([[torso, 0], [head, 1]]);
+    const l = new THREE.CapsuleGeometry(0.05, 0.36, 2, 6); l.translate(-0.24, 0.46, 0);
+    const r = new THREE.CapsuleGeometry(0.05, 0.36, 2, 6); r.translate(0.24, 0.46, 0);
+    armGeo = assemble([[l, 0], [r, 0]]);
   }
-  if (!armGeo) {
-    const l = new THREE.CapsuleGeometry(0.05, 0.36, 2, 6); l.translate(-0.22, 0.44, 0);
-    const r = new THREE.CapsuleGeometry(0.05, 0.36, 2, 6); r.translate(0.22, 0.44, 0);
-    armGeo = mergeTwo(l, r);
-  }
-  bodyGeo = bodyGeo.clone();
-  armGeo = armGeo.clone();
   const fan = new Float32Array(count * 3);
   const bodies = new THREE.InstancedMesh(bodyGeo, fanMaterial(uniforms, false), count);
   const arms = new THREE.InstancedMesh(armGeo, fanMaterial(uniforms, true), count);
@@ -120,22 +152,6 @@ export function buildCrowd(scene, stadium, teams, random) {
   scene.add(bodies);
   scene.add(arms);
   return { bodies, arms, uniforms, excite: [0, 0], count, seats };
-}
-
-function mergeTwo(a, b) {
-  const pa = a.attributes.position.array, pb = b.attributes.position.array;
-  const na = a.attributes.normal.array, nb = b.attributes.normal.array;
-  const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(pa.length + pb.length); pos.set(pa); pos.set(pb, pa.length);
-  const nor = new Float32Array(na.length + nb.length); nor.set(na); nor.set(nb, na.length);
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  const ia = a.index.array, ib = b.index.array, off = pa.length / 3;
-  const idx = new Uint32Array(ia.length + ib.length);
-  idx.set(ia);
-  for (let i = 0; i < ib.length; i++) idx[ia.length + i] = ib[i] + off;
-  geo.setIndex(new THREE.BufferAttribute(idx, 1));
-  return geo;
 }
 
 /** Ease each end's excitement toward its target, and advance the sway. */

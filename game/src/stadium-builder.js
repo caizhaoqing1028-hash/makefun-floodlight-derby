@@ -55,6 +55,15 @@ function buildStand(group, length, depth, rise, rotationY, offset, concrete, sea
   roof.position.set(0, rise + 6, depth * 0.62);
   roof.rotation.x = -0.08;
   stand.add(roof);
+  // Hospitality boxes: a row of lit glass along the back wall, above the last row of seats.
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(length - 4, 2.2, 0.1), new THREE.MeshStandardMaterial({ color: 0x1b2333, emissive: 0xffd9a0, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.6 }));
+  glass.position.set(0, rise + 2.4, depth - 0.02);
+  stand.add(glass);
+  for (let x = -length / 2 + 4; x < length / 2 - 3; x += 4) {
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.4, 0.2), concrete);
+    mullion.position.set(x, rise + 2.4, depth - 0.05);
+    stand.add(mullion);
+  }
   // A strip of lamps under the roof lip.
   const strip = new THREE.Mesh(new THREE.BoxGeometry(length, 0.25, 0.25), new THREE.MeshBasicMaterial({ color: 0xfff4d6 }));
   strip.position.set(0, rise + 5.6, depth * 0.27);
@@ -151,7 +160,7 @@ function buildFloodlights(scene) {
     head.lookAt(0, 0, 0);
     scene.add(head);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffeccc, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    glow.scale.set(30, 30, 1);
+    glow.scale.set(18, 18, 1);
     glow.position.set(x * 0.985, 38.6, z * 0.985);
     scene.add(glow);
     pylons.push({ head, glow });
@@ -200,6 +209,59 @@ export function buildStadium(scene, teams) {
   const lights = buildFloodlights(scene);
   if (BUILD_DUGOUTS) buildDugouts(scene, teams);
   return { group, seats: seatsOut, boards, lights };
+}
+
+/** The big screen on the east stand's roof: the score and the clock, as the crowd sees them. */
+export function buildBigScreen(scene, teams) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 224;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const group = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(14.6, 6.6, 0.6), new THREE.MeshStandardMaterial({ color: 0x151a26, roughness: 0.5, metalness: 0.5 }));
+  group.add(frame);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(14, 6.1), new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }));
+  face.position.z = 0.31;
+  group.add(face);
+  for (const t of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6, 0.4), new THREE.MeshStandardMaterial({ color: 0x8a93a6, metalness: 0.6, roughness: 0.4 }));
+    leg.position.set(t * 5, -5.5, -0.3);
+    group.add(leg);
+  }
+  group.position.set(PITCH.halfLength + STAND_GAP + 14, 27, 0);
+  group.rotation.y = -Math.PI / 2;
+  scene.add(group);
+  return { canvas, texture, teams, key: '' };
+}
+
+export function updateBigScreen(screen, score, clock, flash) {
+  const key = `${score[0]}-${score[1]} ${clock} ${flash ? 1 : 0}`;
+  if (key === screen.key) return;
+  screen.key = key;
+  const g = screen.canvas.getContext('2d');
+  const [a, b] = screen.teams;
+  g.fillStyle = flash ? '#ffd23f' : '#0a0f1e';
+  g.fillRect(0, 0, 512, 224);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  if (flash) {
+    g.fillStyle = '#0c1226';
+    g.font = 'italic 900 120px "Arial Black", Arial, sans-serif';
+    g.fillText('GOAL!', 256, 118);
+  } else {
+    g.fillStyle = a.shirt; g.fillRect(0, 0, 256, 14);
+    g.fillStyle = b.shirt; g.fillRect(256, 0, 256, 14);
+    g.font = 'bold 40px "Trebuchet MS", Arial, sans-serif';
+    g.fillStyle = '#ffffff';
+    g.fillText(a.display, 128, 52);
+    g.fillText(b.display, 384, 52);
+    g.font = 'bold 96px "Arial Black", Arial, sans-serif';
+    g.fillText(`${score[0]} - ${score[1]}`, 256, 130);
+    g.font = 'bold 34px "Trebuchet MS", Arial, sans-serif';
+    g.fillStyle = '#ffd23f';
+    g.fillText(clock, 256, 196);
+  }
+  screen.texture.needsUpdate = true;
 }
 
 /** LED boards: scroll gently, and flash GOAL in the scorers' colours for a few seconds. */

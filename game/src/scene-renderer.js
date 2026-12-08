@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { PITCH } from './config.js';
 import { buildPitch, updateGoalNets } from './pitch-builder.js';
-import { buildStadium, updateBoards } from './stadium-builder.js';
+import { buildStadium, updateBoards, buildBigScreen, updateBigScreen } from './stadium-builder.js';
+import { clockText } from './match-rules.js';
 import { buildCrowd, updateCrowd } from './crowd.js';
 import { buildTerraceFlags, updateTerraceFlags } from './terrace-flags.js';
 import { buildCheerSquads, updateCheerSquads } from './cheer-squad.js';
@@ -57,9 +58,12 @@ export function buildMatchScene(renderer, world) {
   const pitch = buildPitch(scene, renderer);
   const defs = world.teams.map((t) => t.def);
   const stadium = buildStadium(scene, defs);
+  stadium.screen = buildBigScreen(scene, defs);
   const crowd = buildCrowd(scene, stadium, defs, random);
   const players = world.players.map((p) => {
     const model = buildPlayerModel(p, world.teams[p.team].def, random);
+    // Drawn a touch larger than life so the kits read from the broadcast gantry.
+    model.scale.setScalar(1.1);
     scene.add(model);
     return model;
   });
@@ -106,6 +110,8 @@ export function renderMatch(view, world, time, dt, intent) {
   updateGoalEffects(view.fx, dt);
   if (view.goalFlash > 0) view.goalFlash -= dt;
   updateBoards(view.stadium.boards, time, view.goalFlash);
+  const minuteClock = clockText(world).split(':')[0] + "'";
+  updateBigScreen(view.stadium.screen, [world.teams[0].score, world.teams[1].score], minuteClock, view.goalFlash > 0 && Math.floor(view.goalFlash * 2) % 2 === 0);
   for (let t = 0; t < 2; t++) {
     if (world.phase !== 'goal' && world.phase !== 'fulltime') view.crowdTarget[t] += (0.06 - view.crowdTarget[t]) * Math.min(1, dt * 0.8);
   }

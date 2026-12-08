@@ -72,7 +72,9 @@ function hitWoodwork(ball) {
 function catchInNet(ball) {
   const side = Math.sign(ball.x);
   const line = side * PITCH.halfLength;
-  const back = line + side * PITCH.goalDepth;
+  // The back net slopes from the top supports (1 m deep) down to the ground frame (full depth).
+  const rise = Math.max(0, Math.min(1, ball.y / (PITCH.goalHeight - 0.08)));
+  const back = line + side * (PITCH.goalDepth - (PITCH.goalDepth - 1.0) * rise);
   const half = PITCH.goalWidth / 2 - BALL.radius;
   if (Math.abs(ball.x) <= PITCH.halfLength + BALL.radius) return;
   if (Math.abs(ball.z) > PITCH.goalWidth / 2 + 0.3 || ball.y > PITCH.goalHeight + 0.3) return;

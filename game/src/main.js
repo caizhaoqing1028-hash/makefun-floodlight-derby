@@ -12,6 +12,7 @@ import { createSound, unlockSound, setMuted, playWhistle, playKick, playPost, pl
 import { buildShotScene } from './shot-scenes.js';
 import { showBanner } from './hud.js';
 import { loadModelLibrary } from './model-library.js';
+import * as THREE from 'three';
 
 const canvas = document.getElementById('stage');
 const hudRoot = document.getElementById('hud');
@@ -145,6 +146,13 @@ function startShot(name) {
   const cam = params.get('cam');
   if (cam) view.director.mode = cam;
   view.director.holdCentre = params.get('centre') === '1';
+  if (params.get('eye')) {
+    // A fixed camera for a composed shot: eye and look-at points, and a field of view.
+    const [ex, ey, ez] = params.get('eye').split(',').map(Number);
+    const [lx, ly, lz] = (params.get('look') || '0,0,0').split(',').map(Number);
+    const fov = Number(params.get('fov') || 40);
+    view.director.override = () => ({ eye: new THREE.Vector3(ex, ey, ez), focus: new THREE.Vector3(lx, ly, lz), fov });
+  }
   reactToEvents(view, world, scene.events);
   bannerForEvents(hud, world, scene.events, 0);
   let intent = null;
@@ -159,9 +167,17 @@ function startShot(name) {
     view.director.mode = cam || 'player';
   }
   const warm = Number(params.get('warm') || 40);
+  // The last `live` warm-up frames also advance the match, so trails and effects have a past.
+  const live = Number(params.get('live') || 0);
   let t = 0;
   for (let i = 0; i < warm; i++) {
     t += STEP;
+    if (i >= warm - live) {
+      stepWorld(world, STEP, null);
+      const events = world.events.splice(0);
+      reactToEvents(view, world, events);
+      bannerForEvents(hud, world, events, t);
+    }
     view.director.snap = true;
     renderMatch(view, world, t, STEP, intent);
   }
@@ -169,6 +185,8 @@ function startShot(name) {
   if (name === 'fulltime') { hudRoot.style.visibility = 'hidden'; showFullTime(screens, world, () => {}, () => {}); }
   document.body.classList.add('shot');
   if (params.get('hint') === '0') hud.hint.style.display = 'none';
+  if (params.get('card') === '0') hud.card.style.visibility = 'hidden';
+  if (params.get('radar') === '0') hudRoot.querySelector('.radar').style.display = 'none';
   requestAnimationFrame(() => requestAnimationFrame(() => { window.__shotReady = true; }));
 }
 

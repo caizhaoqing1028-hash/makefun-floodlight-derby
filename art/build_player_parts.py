@@ -222,6 +222,103 @@ def pompom():
     return v, f
 
 
+def eyes():
+    parts = []
+    for s in (-1, 1):
+        parts.append(ellipsoid(s * 0.05, 0.022, 0.138, 0.022, 0.017, 0.012, rows=6, n=10))
+    return merge(*parts)
+
+
+def brows():
+    parts = []
+    for s in (-1, 1):
+        parts.append(ellipsoid(s * 0.052, 0.06, 0.140, 0.032, 0.009, 0.012, rows=4, n=8))
+    return merge(*parts)
+
+
+def torus(cx, cy, cz, radius, tube_r, n=20, m=8, axis="y", squash=1.0):
+    """A ring (cuffs, sock bands, scarves): rings of a small circle swept round a big one."""
+    rings = []
+    for i in range(n + 1):
+        a = 2 * math.pi * i / n
+        ca, sa = math.cos(a), math.sin(a)
+        pts = []
+        for j in range(m):
+            b = 2 * math.pi * j / m
+            r = radius + tube_r * math.cos(b)
+            h = tube_r * math.sin(b)
+            if axis == "y":
+                pts.append((cx + r * ca, cy + h, cz + r * sa * squash))
+            else:
+                pts.append((cx + h, cy + r * ca, cz + r * sa))
+        rings.append(pts)
+    return loft(rings)
+
+
+def cuff():
+    return torus(0, -0.165, 0, 0.086, 0.014, n=16, m=6)
+
+
+def sock_band():
+    return torus(0, -0.02, 0.0, 0.07, 0.016, n=16, m=6)
+
+
+def sole():
+    rows = [(-0.08, 0.046), (-0.02, 0.054), (0.08, 0.056), (0.16, 0.046), (0.205, 0.028)]
+    rings = [ring(0, -0.515, z, hx, 0.012, 12, 3.0, axis="z") for (z, hx) in rows]
+    return loft(rings, cap_start=(0, -0.515, -0.085), cap_end=(0, -0.515, 0.212))
+
+
+# ---- the terrace supporter, in parts the game colours separately ----------------------------
+
+def fan_shirt():
+    rows = [(0.30, 0.17, 0.11), (0.42, 0.18, 0.115), (0.56, 0.20, 0.12), (0.66, 0.215, 0.115), (0.73, 0.16, 0.09)]
+    rings = [ring(0, y, 0, hx, hz, 10, 2.6) for (y, hx, hz) in rows]
+    return loft(rings, cap_start=(0, 0.28, 0), cap_end=(0, 0.76, 0))
+
+
+def fan_skin():
+    neck = tube([(0.80, 0.045), (0.74, 0.05)], n=8)
+    head = ellipsoid(0, 0.9, 0.0, 0.1, 0.12, 0.11, rows=6, n=8)
+    nose = ellipsoid(0, 0.885, 0.105, 0.018, 0.026, 0.02, rows=3, n=5)
+    return merge(neck, head, nose)
+
+
+def fan_hair():
+    def cut(x, y, z):
+        lim = 0.93 if z > 0.04 else 0.86
+        return (x, max(y, lim), z)
+    return ellipsoid(0, 0.915, -0.01, 0.108, 0.125, 0.118, rows=6, n=8, shape=cut)
+
+
+def fan_scarf():
+    return torus(0, 0.755, 0.0, 0.1, 0.035, n=10, m=4)
+
+
+def fan_legs():
+    legs = []
+    for s in (-1, 1):
+        v, f = tube([(0.32, 0.085), (0.16, 0.075), (0.0, 0.065)], n=6)
+        legs.append(([(x + s * 0.09, y, z) for (x, y, z) in v], f))
+    return merge(*legs)
+
+
+def fan_arm_sleeves():
+    arms = []
+    for s in (-1, 1):
+        v, f = tube([(0.0, 0.058), (-0.12, 0.054), (-0.24, 0.05)], n=6)
+        arms.append(([(x + s * 0.24, y + 0.68, z) for (x, y, z) in v], f))
+    return merge(*arms)
+
+
+def fan_arm_hands():
+    arms = []
+    for s in (-1, 1):
+        v, f = tube([(-0.22, 0.042), (-0.36, 0.038), (-0.44, 0.04)], n=6)
+        arms.append(([(x + s * 0.24, y + 0.68, z) for (x, y, z) in v], f))
+    return merge(*arms)
+
+
 def fan_body():
     # A terrace supporter, standing: torso with shirt, head; arms are a separate part.
     body = merge(
@@ -246,6 +343,9 @@ PARTS = {
     "forearm": (forearm, 1), "glove": (glove, 1), "head": (head, 1), "hair_short": (hair_short, 1),
     "hair_afro": (hair_afro, 1), "hair_bun": (hair_bun, 1), "neck": (neck, 1), "skirt": (skirt, 1),
     "pompom": (pompom, 1), "fan_body": (fan_body, 0), "fan_arms": (fan_arms, 0),
+    "eyes": (eyes, 0), "brows": (brows, 0), "cuff": (cuff, 0), "sock_band": (sock_band, 0), "sole": (sole, 0),
+    "fan_shirt": (fan_shirt, 0), "fan_skin": (fan_skin, 0), "fan_hair": (fan_hair, 0), "fan_scarf": (fan_scarf, 0),
+    "fan_legs": (fan_legs, 0), "fan_arm_sleeves": (fan_arm_sleeves, 0), "fan_arm_hands": (fan_arm_hands, 0),
 }
 
 

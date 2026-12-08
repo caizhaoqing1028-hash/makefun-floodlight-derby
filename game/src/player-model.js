@@ -6,6 +6,7 @@ import { modelLibrary } from './model-library.js';
 
 const SKINS = ['#f2c9a8', '#d8a07a', '#a86c48', '#7b4a31', '#e6b48f', '#5a3725'];
 const HAIR = ['#1c1410', '#3b2414', '#6b4423', '#d9b36b', '#0d0d0d', '#8a3b1c'];
+const EYE_MATERIAL = new THREE.MeshStandardMaterial({ color: '#17120f', roughness: 0.3 });
 
 function numberTexture(number, color, trim) {
   const c = document.createElement('canvas');
@@ -74,6 +75,7 @@ export function buildPlayerModel(player, teamDef, random, options = {}) {
   const hair = new THREE.MeshStandardMaterial({ color: random.pick(HAIR), roughness: 0.85 });
   const boots = new THREE.MeshStandardMaterial({ color: random.pick(['#111111', '#f5f5f5', '#ff3355', '#33ff99', '#ffd000', '#3a7bff']), roughness: 0.35, metalness: 0.1 });
   const gloves = new THREE.MeshStandardMaterial({ color: '#f4f4f4', roughness: 0.6 });
+  const soles = new THREE.MeshStandardMaterial({ color: boots.color.getHex() === 0x111111 ? '#e8e8e8' : '#151515', roughness: 0.5 });
 
   const root = new THREE.Group();
   const body = new THREE.Group();
@@ -117,6 +119,10 @@ export function buildPlayerModel(player, teamDef, random, options = {}) {
   head.position.y = 0.84;
   torso.add(head);
   head.add(part('head', skin, () => new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12))));
+  if (modelLibrary()) {
+    head.add(part('eyes', EYE_MATERIAL, () => new THREE.Mesh()));
+    head.add(part('brows', hair, () => new THREE.Mesh()));
+  }
   const style = cheer ? 'hair_bun' : random.pick(['hair_short', 'hair_short', 'hair_afro', 'hair_short', 'hair_bun']);
   head.add(part(style, hair, () => {
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.158, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55));
@@ -130,6 +136,7 @@ export function buildPlayerModel(player, teamDef, random, options = {}) {
     shoulder.position.set(s * 0.31, 0.52, 0);
     torso.add(shoulder);
     shoulder.add(part('arm_sleeve', shirt, () => limb(0.08, 0.14, shirt)));
+    if (modelLibrary() && !isKeeper) shoulder.add(part('cuff', trim, () => new THREE.Mesh()));
     shoulder.add(part('arm_skin', isKeeper ? shirt : skin, () => limb(0.065, 0.2, skin)));
     const elbow = new THREE.Group();
     elbow.position.y = -0.36;
@@ -154,6 +161,10 @@ export function buildPlayerModel(player, teamDef, random, options = {}) {
     knee.position.y = -0.46;
     hip.add(knee);
     knee.add(part('shin_sock', cheer ? trim : socks, () => limb(0.075, 0.3, socks)));
+    if (modelLibrary()) {
+      knee.add(part('sock_band', cheer ? shirt : trim, () => new THREE.Mesh()));
+      knee.add(part('sole', soles, () => new THREE.Mesh()));
+    }
     knee.add(part('boot', cheer ? trim : boots, () => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.09, 0.27));
       m.position.set(0, -0.47, 0.06);
