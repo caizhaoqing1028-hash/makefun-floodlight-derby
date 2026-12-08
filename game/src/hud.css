@@ -48,6 +48,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #070a14; fon
 .controls-hint b { color: #ffd23f; }
 .restart-hint { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); font-size: 18px; font-weight: 800; color: #fff; background: rgba(9,13,28,0.85); border: 2px solid #ffd23f; padding: 8px 18px; border-radius: 10px; white-space: nowrap; animation: pulse 1.2s ease-in-out infinite; }
 .restart-hint b { color: #ffd23f; }
+.replay-badge { position: absolute; top: 96px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 900; letter-spacing: 4px; color: #fff; background: rgba(200,30,40,0.85); padding: 6px 18px; border-radius: 8px; font-style: italic; }
+.replay-badge span { font-size: 12px; letter-spacing: 1px; font-style: normal; opacity: 0.8; margin-left: 8px; }
 @keyframes pulse { 50% { box-shadow: 0 0 18px rgba(255,210,63,0.6); } }
 
 /* Big event captions */

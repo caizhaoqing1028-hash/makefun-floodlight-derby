@@ -32,7 +32,8 @@ export function buildHud(root, world) {
     <div class="radar"><canvas width="228" height="148"></canvas></div>
     <div class="controls-hint"><b>WASD</b> move · <b>SHIFT</b> sprint · <b>HOLD L-CLICK</b> shoot (+SHIFT curl) · <b>R-CLICK</b> pass · <b>SPACE</b> through ball / slide · <b>Q F</b> skills · <b>E</b> switch · <b>1-3</b> tactics · <b>C</b> camera</div>
     <div class="banner"></div>
-    <div class="restart-hint"></div>`;
+    <div class="restart-hint"></div>
+    <div class="replay-badge" style="display:none">● REPLAY <span>any key to skip</span></div>`;
   const q = (s) => root.querySelector(s);
   return {
     root,
@@ -49,6 +50,7 @@ export function buildHud(root, world) {
     tactics: q('.tactics'),
     banner: q('.banner'),
     restart: q('.restart-hint'),
+    replay: q('.replay-badge'),
     bannerUntil: 0,
     bannerKey: '',
     last: {},

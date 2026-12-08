@@ -12,6 +12,7 @@ import { createSound, unlockSound, setMuted, playWhistle, playKick, playPost, pl
 import { buildShotScene } from './shot-scenes.js';
 import { showBanner } from './hud.js';
 import { loadModelLibrary } from './model-library.js';
+import { createReplay, recordFrame, startReplay, stepReplay, stopReplay, replayFraming } from './replay-director.js';
 import * as THREE from 'three';
 
 const canvas = document.getElementById('stage');
@@ -31,6 +32,8 @@ let acc = 0;
 let last = performance.now();
 let clock = 0;
 let lastIntent = null;
+let replay = null;
+let replayAt = 0;
 let wasWoodwork = 0;
 
 function fit() {
@@ -44,6 +47,8 @@ function startMatch(world0) {
   if (view) view.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
   view = buildMatchScene(renderer, world);
   hud = buildHud(hudRoot, world);
+  replay = createReplay(world);
+  replayAt = 0;
   fit();
   paused = false;
   acc = 0;
@@ -111,6 +116,31 @@ function frame(now) {
         showBanner(hud, clock, CAMERA_LABELS[view.director.mode].toUpperCase(), 'Camera', '', 1.0);
       }
       lastIntent = intent;
+      // An instant replay a moment after a goal; any action key skips it.
+      if (replayAt && clock >= replayAt && world.phase === 'goal') {
+        replayAt = 0;
+        if (startReplay(replay, world, 4.2)) {
+          Object.assign(replay.ghost, { half: world.half, halfClock: world.halfClock });
+          view.director.override = () => replayFraming(replay);
+          view.director.snap = true;
+          hud.replay.style.display = '';
+          hud.bannerUntil = 0;
+          hud.banner.innerHTML = '';
+        }
+      }
+      if (replay && replay.playing && (intent.pass || intent.tackle || intent.loft || intent.switch || intent.shootDown)) stopReplay(replay);
+      const ghost = replay && replay.playing ? stepReplay(replay, dt) : null;
+      if (replay && !replay.playing && hud.replay.style.display === '') {
+        hud.replay.style.display = 'none';
+        view.director.override = null;
+        view.director.snap = true;
+      }
+      if (ghost) {
+        renderMatch(view, ghost, clock, dt, null);
+        updateHud(hud, world, clock);
+        requestAnimationFrame(frame);
+        return;
+      }
       if (!paused) {
         acc += dt;
         let first = true;
@@ -118,7 +148,9 @@ function frame(now) {
           stepWorld(world, STEP, first ? intent : { ...intent, pass: false, loft: false, slide: false, tackle: false, press: false, switch: false, skill: false, flick: false, shootUp: false, tactic: null });
           first = false;
           acc -= STEP;
+          recordFrame(replay, world);
           const events = world.events.splice(0);
+          if (events.some((e) => e.type === 'goal')) replayAt = clock + 1.3;
           reactToEvents(view, world, events);
           bannerForEvents(hud, world, events, clock);
           soundForEvents(events);
