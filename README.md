@@ -62,10 +62,14 @@ the game's own code.
   `player-movement.js`, `team-ai.js`, `carrier-decisions.js`, `goalkeeper-ai.js`,
   `human-control.js`, `match-rules.js`), the 3D view (`scene-renderer.js`, `pitch-builder.js`,
   `stadium-builder.js`, `crowd.js`, `player-model.js`, `ball-model.js`, `field-markers.js`,
-  `goal-effects.js`, `camera-director.js`), and the screens (`hud.js`, `screens.js`,
+  `goal-effects.js`, `camera-director.js`, `crowd.js`, `terrace-flags.js`, `cheer-squad.js`,
+  `pitch-effects.js`, `model-library.js`), and the screens (`hud.js`, `screens.js`,
   `sound-effects.js`, `input.js`, `shot-scenes.js`).
 - `screenshots/` — taken by `node tools/take-shots.mjs` from the game's own `?shot=` scenes.
 - `main.ts` — the make.fun hand-in: copies `game/` and `screenshots/` and writes `dossier.json`.
-- `tools/sim-check.mjs` — plays whole computer-vs-computer matches in Node to tune the AI.
+- `tools/sim-check.mjs` — plays whole computer-vs-computer matches in Node to tune the AI;
+  `tools/seed-scan.mjs` and `tools/find-moments.mjs` pick the match the screenshots tell.
+- `art/build_player_parts.py` — the Blender script that lofts and smooths the footballers'
+  and supporters' body parts and writes `game/assets/player-parts.bin`.
 
 MIT licensed.
