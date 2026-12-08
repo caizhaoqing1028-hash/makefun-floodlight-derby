@@ -73,20 +73,9 @@ export const TACTICS = [
   { key: 'press', label: 'High Press', shift: 7, pressers: 2, width: 1.08 },
 ];
 
-/** Formation slots for seven a side, in a team attacking +x: [x, z] from its own goal line. */
-export const FORMATION = [
-  { role: 'GK', x: 1.8, z: 0 },
-  { role: 'LB', x: 15, z: -10 },
-  { role: 'RB', x: 15, z: 10 },
-  { role: 'LM', x: 30, z: -14 },
-  { role: 'CM', x: 27, z: 0 },
-  { role: 'RM', x: 30, z: 14 },
-  { role: 'ST', x: 44, z: 0 },
-];
+// The formations are in formations.js.
 
 // The clubs, their kits and their playing styles are in clubs.js.
-
-export const SHIRT_NUMBERS = [1, 3, 2, 7, 8, 11, 9];
 
 export const COLORS = {
   grassA: '#2f8f3a',

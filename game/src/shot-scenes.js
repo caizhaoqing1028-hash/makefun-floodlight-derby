@@ -6,7 +6,7 @@
 //   fulltime — the final whistle and the result screen with the match statistics
 //   bracket  — the Harbour Cup bracket
 // clubs=<a,b> picks the two clubs (default 0,1: Lanterns v Kestrels).
-// cup=<0-2> plays the scene's match as that round of a Harbour Cup (0 quarter-final, 2 final).
+// cup=<0-3> plays the scene's match as that round of a Harbour Cup (0 round of 16, 3 final).
 import { createCup, humanOpponent, recordHumanResult, simulatedScore, tieVerdict, ROUND_NAMES } from './cup-bracket.js';
 import { createRandom } from './random.js';
 import { MATCH, PITCH, STEP } from './config.js';

@@ -2,8 +2,8 @@
 // keepers, the ball carrier), then bodies move, the ball flies, touches resolve and the laws apply.
 import { loftTo, passTo } from './passing.js';
 import { resolveAerialBall } from './shooting.js';
-import { applyMatchRules, setupKickoff } from './match-rules.js';
 import { runTeamShape, laneOpenness, progressOf } from './team-shape.js';
+import { applyMatchRules, setupKickoff } from './match-rules.js';
 import { resolveSlideContact } from './tackling.js';
 import { decideWithBall } from './carrier-decisions.js';
 import { applyHumanControl } from './human-control.js';
@@ -11,14 +11,16 @@ import { runGoalkeeper } from './goalkeeper-ai.js';
 import { dribble, resolveLooseBall } from './ball-possession.js';
 import { createPlayer, separatePlayers, steerTo, updatePlayerMovement } from './player-movement.js';
 import { createBall, updateBall } from './ball-physics.js';
-import { CLUBS, styleOf } from './clubs.js';
-import { DIFFICULTY, FORMATION, MATCH, PITCH, SHIRT_NUMBERS } from './config.js';
+import { CLUBS, awayKit, formationOf, styleOf } from './clubs.js';
+import { FORMATIONS } from './formations.js';
+import { DIFFICULTY, MATCH, PITCH } from './config.js';
 import { createRandom } from './random.js';
 
-function createTeam(index, def, dir, isHuman) {
-  const players = FORMATION.map((slot, i) => createPlayer(index, i, slot, def.players[i], SHIRT_NUMBERS[i]));
+function createTeam(index, def, dir, isHuman, formation) {
+  const players = formation.slots.map((slot, i) => createPlayer(index, i, slot, def.players[i], formation.numbers[i]));
   return {
     index, def, dir, isHuman,
+    formation,
     players,
     style: styleOf(def),
     score: 0,
@@ -30,9 +32,14 @@ function createTeam(index, def, dir, isHuman) {
   };
 }
 
-/** clubs: the two clubs by index in CLUBS, the first one kicking towards +x. */
-export function createWorld({ seed = 1, humanTeam = 0, difficulty = 'normal', clubs = [0, 1], cupRound = null } = {}) {
-  const defs = clubs.map((i) => CLUBS[i]);
+/**
+ * clubs: the two clubs by index in CLUBS, the first one kicking towards +x; the second wears its
+ * change kit if the shirts clash. formations: a formation key for either side, or null for the
+ * club's usual one.
+ */
+export function createWorld({ seed = 1, humanTeam = 0, difficulty = 'normal', clubs = [0, 1], formations = [null, null], cupRound = null } = {}) {
+  const defs = [CLUBS[clubs[0]], awayKit(CLUBS[clubs[0]], CLUBS[clubs[1]])];
+  const shapes = defs.map((d, i) => FORMATIONS[formations[i]] ?? formationOf(d));
   const world = {
     rng: createRandom(seed),
     seed,
@@ -43,7 +50,7 @@ export function createWorld({ seed = 1, humanTeam = 0, difficulty = 'normal', cl
     phase: 'kickoff',
     phaseTime: 0,
     ball: createBall(),
-    teams: [createTeam(0, defs[0], 1, humanTeam === 0), createTeam(1, defs[1], -1, humanTeam === 1)],
+    teams: [createTeam(0, defs[0], 1, humanTeam === 0, shapes[0]), createTeam(1, defs[1], -1, humanTeam === 1, shapes[1])],
     players: [],
     humanTeam,
     controlled: null,

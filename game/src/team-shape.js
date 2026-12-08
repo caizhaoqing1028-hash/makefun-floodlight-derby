@@ -1,12 +1,13 @@
-// Team shape off the ball: holding the 2-3-1 and sliding the block with the ball and the chosen
-// mentality, support runs that open passing lanes (wingers and the No. 8 arriving late in the
+// Team shape off the ball: holding the team's formation and sliding the block with the ball and the
+// chosen mentality, support runs that open passing lanes (wingers and the No. 8 arriving late in the
 // box), marking goal-side, and sending the quickest player after a loose ball. Who presses the
 // carrier is pressing.js.
 import { pickPressers, closeDown } from './pressing.js';
 import { steerTo } from './player-movement.js';
 import { predictBall } from './ball-physics.js';
 import { hasLegsFor } from './stamina.js';
-import { FORMATION, PITCH, PLAYER, TACTICS } from './config.js';
+import { isDefender } from './formations.js';
+import { PITCH, PLAYER, TACTICS } from './config.js';
 import { clamp, distanceToSegment, ownGoalX } from './pitch-math.js';
 
 /** How far up the pitch (0 = own goal line, 68 = the far one) a point is for this team. */
@@ -16,13 +17,13 @@ export const pitchXAt = (team, progress) => ownGoalX(team.dir) + team.dir * prog
 /** The team's formation spot for a player, slid with the ball and the chosen mentality. */
 export function formationSpot(world, team, p, inPossession) {
   const ball = world.ball;
-  const slot = FORMATION[p.slot];
+  const slot = team.formation.slots[p.slot];
   const tactic = TACTICS[team.tactic];
   const ballProgress = progressOf(team, ball.x);
   const shift = (ballProgress - 34) * 0.55 + tactic.shift + (inPossession ? 5 : -3);
   let progress = slot.x + shift;
   const role = slot.role;
-  if (role === 'LB' || role === 'RB') progress = clamp(progress, 7, Math.min(46, ballProgress + 4));
+  if (isDefender(role)) progress = clamp(progress, 7, Math.min(46, ballProgress + 4));
   else if (role === 'ST') progress = clamp(progress, 30, 63);
   else progress = clamp(progress, 12, 60);
   const squeeze = inPossession ? 1.08 : 0.82;

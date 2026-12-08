@@ -24,7 +24,8 @@ const params = new URLSearchParams(location.search);
 const renderer = createRenderer(canvas);
 const input = createInput(canvas);
 const sound = createSound();
-const options = { mode: 0, team: 0, rival: 1, difficulty: 2, length: 1 };
+/** The title screen's choices; formation null means the club's usual one. */
+const options = { mode: 0, team: 0, rival: 1, formation: null, difficulty: 2, length: 1 };
 /** The Harbour Cup in progress (mode 1), with its own random source for the other ties. */
 let cup = null;
 let cupRandom = null;
@@ -64,7 +65,7 @@ function newMatch() {
   const diff = Object.keys(DIFFICULTY)[options.difficulty];
   const inCup = cup !== null;
   const opponent = inCup ? humanOpponent(cup) : options.rival;
-  const w = createWorld({ seed: (Math.random() * 1e9) | 0, humanTeam: 0, clubs: [options.team, opponent], difficulty: diff, cupRound: inCup ? ROUND_NAMES[cup.round] : null });
+  const w = createWorld({ seed: (Math.random() * 1e9) | 0, humanTeam: 0, clubs: [options.team, opponent], formations: [options.formation, null], difficulty: diff, cupRound: inCup ? ROUND_NAMES[cup.round] : null });
   startMatch(w);
   screens.innerHTML = '';
   hudRoot.style.visibility = '';
@@ -300,6 +301,8 @@ function startShot(name) {
 await loadModelLibrary();
 if (params.get('shot')) startShot(params.get('shot'));
 else {
+  // ?mode=1 opens the title screen on the Harbour Cup (for its screenshot).
+  if (params.get('mode')) options.mode = Number(params.get('mode'));
   menu();
   if (params.get('autoplay')) { screens.innerHTML = ''; hudRoot.style.visibility = ''; newMatch(); }
   // Let the screenshot tool know the title screen has drawn.

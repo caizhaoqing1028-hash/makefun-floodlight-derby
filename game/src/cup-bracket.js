@@ -1,12 +1,13 @@
-// The Harbour Cup: all eight clubs drawn into a knockout bracket (quarter-finals, semi-finals,
-// final). Your ties are played on the pitch; every other tie is settled from the two clubs'
+// The Harbour Cup: all sixteen clubs drawn into a knockout bracket (round of 16, quarter-finals,
+// semi-finals, final). Your ties are played on the pitch; every other tie is settled from the two clubs'
 // ratings. A drawn tie goes to a penalty shootout. The caller passes the random source, so a
 // seeded cup always draws and plays the same way.
 import { CLUBS } from './clubs.js';
 
-export const ROUND_NAMES = ['QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'];
+export const ROUND_NAMES = ['ROUND OF 16', 'QUARTER-FINAL', 'SEMI-FINAL', 'FINAL'];
+export const ROUND_SHORT = ['R16', 'QF', 'SF', 'FINAL'];
 
-/** Draw the bracket: your club and seven others in a shuffled order, paired off in fours. */
+/** Draw the bracket: your club and the fifteen others in a shuffled order, paired off. */
 export function createCup(humanClub, rng) {
   const order = CLUBS.map((_, i) => i);
   for (let i = order.length - 1; i > 0; i--) {
@@ -104,7 +105,7 @@ export function cupRun(cup) {
     const t = ties.find((x) => (x.a === cup.human || x.b === cup.human) && x.winner !== null);
     if (!t) return;
     const isA = t.a === cup.human;
-    run.push({ round: ROUND_NAMES[r], mine: isA ? t.ga : t.gb, theirs: isA ? t.gb : t.ga, opponent: isA ? t.b : t.a, pens: t.pens ? (isA ? t.pens : [t.pens[1], t.pens[0]]) : null, won: t.winner === cup.human });
+    run.push({ round: ROUND_SHORT[r], mine: isA ? t.ga : t.gb, theirs: isA ? t.gb : t.ga, opponent: isA ? t.b : t.a, pens: t.pens ? (isA ? t.pens : [t.pens[1], t.pens[0]]) : null, won: t.winner === cup.human });
   });
   return run;
 }

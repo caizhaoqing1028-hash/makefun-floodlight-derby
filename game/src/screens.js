@@ -1,7 +1,8 @@
-// The screens around a match: the title menu (mode, club, opponent, difficulty, match length),
-// the Harbour Cup bracket, pause, and the full-time result with the scorers, the match statistics and the player of the match.
+// The screens around a match: the title menu (mode, club, opponent, formation, difficulty, match
+// length), the Harbour Cup bracket, pause, and the full-time result with the scorers, the match statistics and the player of the match.
 import { CLUBS, defaultRival, styleOf, uiColor } from './clubs.js';
 import { ROUND_NAMES, cupRun, humanOpponent, humanTie } from './cup-bracket.js';
+import { FORMATIONS, FORMATION_KEYS } from './formations.js';
 import { DIFFICULTY } from './config.js';
 
 export const LENGTHS = [
@@ -21,9 +22,15 @@ const KEYS = [
   ['E', 'switch player · 1-3 mentality · C camera · P pause'],
 ];
 
-/** A club button: the shirt colours, the club's short name and its playing style. */
-function clubButton(club, i, key, on, withStyle) {
-  return `<button class="btn club ${on ? 'on' : ''}" data-${key}="${i}"><i style="background:linear-gradient(90deg, ${club.shirt} 62%, ${club.shirtTrim} 62%)"></i>${club.display}${withStyle ? `<small>${styleOf(club).label}</small>` : ''}</button>`;
+/** A club button: the shirt colours and the club's short name. */
+function clubButton(club, i, key, on) {
+  return `<button class="btn club ${on ? 'on' : ''}" data-${key}="${i}"><i style="background:linear-gradient(90deg, ${club.shirt} 62%, ${club.shirtTrim} 62%)"></i>${club.display}</button>`;
+}
+
+/** A small pitch with the formation's seven players on it, your own goal on the left. */
+function formationBoard(formation, colour) {
+  const dots = formation.slots.map((s, i) => `<b style="left:${(s.x / 50) * 100}%;top:${50 + (s.z / 21) * 44}%;background:${i === 0 ? '#ffd23f' : colour}">${formation.numbers[i]}</b>`).join('');
+  return `<div class="board"><i class="half"></i><i class="box"></i><i class="circle"></i>${dots}</div>`;
 }
 
 export function showTitle(root, options, onStart) {
@@ -32,24 +39,41 @@ export function showTitle(root, options, onStart) {
     const cup = options.mode === 1;
     if (options.rival === options.team) options.rival = defaultRival(options.team);
     const mine = CLUBS[options.team];
+    const rival = CLUBS[options.rival];
+    const shapeKey = options.formation ?? mine.formation;
+    const shape = FORMATIONS[shapeKey];
     root.innerHTML = `
-      <div class="screen"><div class="panel title-panel"><div class="title-main">
+      <div class="screen"><div class="panel title-panel">
         <div class="title">FLOODLIGHT <span>DERBY</span></div>
-        <div class="subtitle">SEVEN-A-SIDE NIGHT FOOTBALL · 8 CLUBS · THE HARBOUR CUP</div>
-        <div class="row"><div class="lbl">MODE</div>${pick(['Friendly', 'Harbour Cup · 8-club knockout'], 'mode', options.mode)}</div>
-        <div class="row top"><div class="lbl">YOUR CLUB</div><div class="clubs">${CLUBS.map((c, i) => clubButton(c, i, 'team', i === options.team, true)).join('')}</div></div>
-        <div class="row blurb"><div class="lbl"></div><span>${mine.name} · ${styleOf(mine).label} · rated ${mine.rating}</span></div>
-        ${cup ? `<div class="row blurb"><div class="lbl"></div><span>Win three knockout ties to lift the cup; a level tie goes to penalties.</span></div>`
-    : `<div class="row top"><div class="lbl">OPPONENT</div><div class="clubs small">${CLUBS.map((c, i) => (i === options.team ? '' : clubButton(c, i, 'rival', i === options.rival, false))).join('')}</div></div>`}
-        <div class="row"><div class="lbl">DIFFICULTY</div>${pick(Object.values(DIFFICULTY).map((d) => d.label), 'diff', options.difficulty)}</div>
-        <div class="row blurb"><div class="lbl"></div><span>${Object.values(DIFFICULTY)[options.difficulty].blurb}</span></div>
-        <div class="row"><div class="lbl">MATCH</div>${pick(LENGTHS.map((l) => l.label), 'len', options.length)}</div>
-        <button class="btn primary" data-go>${cup ? 'ENTER THE CUP ▶' : 'KICK OFF ▶'}</button>
-      </div>
-      <div class="keys">${KEYS.map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join('')}</div>
+        <div class="subtitle">SEVEN-A-SIDE NIGHT FOOTBALL · 16 CLUBS · 4 FORMATIONS · THE HARBOUR CUP</div>
+        <div class="title-cols"><div class="title-left">
+          <div class="row"><div class="lbl">MODE</div>${pick(['Friendly', 'Harbour Cup · 16-club knockout'], 'mode', options.mode)}</div>
+          <div class="row top"><div class="lbl">YOUR CLUB</div><div class="clubs">${CLUBS.map((c, i) => clubButton(c, i, 'team', i === options.team)).join('')}</div></div>
+          <div class="row blurb"><div class="lbl"></div><span>${mine.name} · ${styleOf(mine).label} · plays ${mine.formation} · rated ${mine.rating}</span></div>
+          ${cup ? `<div class="row blurb cupnote"><div class="lbl">CUP</div><span>Four knockout rounds from the last sixteen to the final; a level tie goes to penalties.</span></div>
+        <div class="row"><div class="lbl"></div><div class="cup-path">${ROUND_NAMES.map((n) => `<span>${n}</span>`).join('<i>›</i>')}<i>›</i><b>🏆</b></div></div>`
+    : `<div class="row"><div class="lbl">OPPONENT</div><button class="btn" data-rival-step="-1">◀</button><div class="rival"><i style="background:linear-gradient(90deg, ${rival.shirt} 62%, ${rival.shirtTrim} 62%)"></i><b>${rival.name}</b><small>${styleOf(rival).label} · ${rival.formation} · rated ${rival.rating}</small></div><button class="btn" data-rival-step="1">▶</button></div>`}
+        </div><div class="title-right">
+          <div class="row"><div class="lbl">FORMATION</div>${pick(FORMATION_KEYS.map((k) => (k === mine.formation ? `${k}<sup>club</sup>` : k)), 'shape', FORMATION_KEYS.indexOf(shapeKey))}</div>
+          <div class="row top"><div class="lbl"></div>${formationBoard(shape, uiColor(mine))}<span class="shape-blurb">${shape.blurb}</span></div>
+          <div class="row"><div class="lbl">DIFFICULTY</div>${pick(Object.values(DIFFICULTY).map((d) => d.label), 'diff', options.difficulty)}</div>
+          <div class="row blurb"><div class="lbl"></div><span>${Object.values(DIFFICULTY)[options.difficulty].blurb}</span></div>
+          <div class="row"><div class="lbl">MATCH</div>${pick(LENGTHS.map((l) => l.label), 'len', options.length)}</div>
+          <button class="btn primary" data-go>${cup ? 'ENTER THE CUP ▶' : 'KICK OFF ▶'}</button>
+        </div></div>
+        <div class="keys">${KEYS.map(([k, v]) => `<div><b>${k}</b><span>${v}</span></div>`).join('')}</div>
       </div></div>`;
-    const bind = (key, field) => root.querySelectorAll(`[data-${key}]`).forEach((b) => b.addEventListener('click', () => { options[field] = +b.dataset[key]; render(); }));
-    bind('mode', 'mode'); bind('team', 'team'); bind('rival', 'rival'); bind('diff', 'difficulty'); bind('len', 'length');
+    const bind = (key, field, after) => root.querySelectorAll(`[data-${key}]`).forEach((b) => b.addEventListener('click', () => { options[field] = +b.dataset[key]; after?.(); render(); }));
+    bind('mode', 'mode');
+    // A new club plays its own formation until you pick another.
+    bind('team', 'team', () => { options.formation = null; });
+    bind('diff', 'difficulty'); bind('len', 'length');
+    root.querySelectorAll('[data-shape]').forEach((b) => b.addEventListener('click', () => { options.formation = FORMATION_KEYS[+b.dataset.shape]; render(); }));
+    root.querySelectorAll('[data-rival-step]').forEach((b) => b.addEventListener('click', () => {
+      const n = CLUBS.length;
+      do options.rival = (options.rival + Number(b.dataset.rivalStep) + n) % n; while (options.rival === options.team);
+      render();
+    }));
     root.querySelector('[data-go]').addEventListener('click', () => { root.innerHTML = ''; onStart(options); });
   };
   render();
@@ -64,7 +88,7 @@ export function showCupBracket(root, cup, onPlay, onMenu) {
   };
   const tieHtml = (t) => `<div class="btie">${chip(t.a, t.ga, t.winner === t.a, t.pens?.[0])}${chip(t.b, t.gb, t.winner === t.b, t.pens?.[1])}</div>`;
   const columns = ROUND_NAMES.map((name, r) => {
-    const ties = cup.rounds[r] ?? Array.from({ length: 4 >> r }, () => null);
+    const ties = cup.rounds[r] ?? Array.from({ length: (CLUBS.length / 2) >> r }, () => null);
     return `<div class="bcol"><h4>${name}</h4>${ties.map((t) => (t ? tieHtml(t) : '<div class="btie empty"><div class="bteam">—</div><div class="bteam">—</div></div>')).join('')}</div>`;
   }).join('');
   const champ = cup.champion === null ? '<div class="bcup">🏆<span>?</span></div>'
@@ -74,7 +98,7 @@ export function showCupBracket(root, cup, onPlay, onMenu) {
     : cup.champion === cup.human ? `${CLUBS[cup.human].display} ARE HARBOUR CUP CHAMPIONS!` : `${CLUBS[cup.human].display} ARE OUT · ${CLUBS[cup.champion].display} WIN THE CUP`;
   root.innerHTML = `<div class="screen"><div class="panel bracket">
     <div class="ft">HARBOUR CUP</div>
-    <div class="bhead">${headline}</div>
+    <div class="bhead">16 CLUBS · ${headline}</div>
     <div class="bgrid">${columns}<div class="bcol"><h4>WINNERS</h4>${champ}</div></div>
     <div class="row" style="justify-content:center">${next ? `<button class="btn primary" data-play>PLAY ${ROUND_NAMES[cup.round]} ▶</button>` : ''}<button class="btn primary" style="background:rgba(255,255,255,0.12);color:#fff" data-menu>MAIN MENU</button></div>
   </div></div>`;

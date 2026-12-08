@@ -5,7 +5,7 @@ import { pitchXAt, progressOf } from './team-shape.js';
 import { takePossession } from './ball-possession.js';
 import { restAtKickoff } from './stamina.js';
 import { placeBall } from './ball-physics.js';
-import { BALL, FORMATION, MATCH, PITCH } from './config.js';
+import { BALL, MATCH, PITCH } from './config.js';
 import { clamp, ownGoalX } from './pitch-math.js';
 
 export function matchMinute(world) {
@@ -33,7 +33,7 @@ export function setupKickoff(world, kickingTeam) {
   world.ball.lastTouch = null;
   for (const team of world.teams) {
     for (const p of team.players) {
-      const slot = FORMATION[p.slot];
+      const slot = team.formation.slots[p.slot];
       const progress = Math.min(slot.x * 0.62, 30.5);
       p.x = pitchXAt(team, progress);
       p.z = slot.z * 0.9;

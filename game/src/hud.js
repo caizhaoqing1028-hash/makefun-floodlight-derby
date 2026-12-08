@@ -7,7 +7,7 @@ import { clockText } from './match-rules.js';
 import { commentaryFor, commentaryMinute } from './commentary.js';
 
 const FINISH_NAMES = { bicycle: 'BICYCLE KICK', volley: 'VOLLEY', header: 'DIVING HEADER', finesse: 'CURLER' };
-const ROLE_NAMES = { GK: 'GOALKEEPER', LB: 'LEFT BACK', RB: 'RIGHT BACK', LM: 'LEFT MIDFIELD', CM: 'CENTRE MIDFIELD', RM: 'RIGHT MIDFIELD', ST: 'STRIKER' };
+const ROLE_NAMES = { GK: 'GOALKEEPER', LB: 'LEFT BACK', RB: 'RIGHT BACK', CB: 'CENTRE BACK', LM: 'LEFT MIDFIELD', CM: 'CENTRE MIDFIELD', RM: 'RIGHT MIDFIELD', ST: 'STRIKER' };
 
 export function buildHud(root, world) {
   const [home, away] = world.teams.map((t) => t.def);
@@ -21,7 +21,7 @@ export function buildHud(root, world) {
     ${world.cupRound ? `<div class="sb-comp">🏆 HARBOUR CUP · ${world.cupRound}</div>` : ''}
     <div class="scorers"></div>
     <div class="tactics">
-      <h4>MENTALITY · ${home.display}</h4>
+      <h4>MENTALITY · ${home.display} · ${world.teams[0].formation.label}</h4>
       <div class="mentality">${TACTICS.map((t, i) => `<div data-t="${i}"><b>${i + 1}</b>${t.label}</div>`).join('')}</div>
       <div class="poss"><span class="pa">50%</span><span style="color:#9fb3d9">POSSESSION</span><span class="pb">50%</span></div>
       <div class="poss-bar"><div class="pba" style="background:${uiColor(home)};width:50%"></div><div class="pbb" style="background:${uiColor(away)};flex:1"></div></div>

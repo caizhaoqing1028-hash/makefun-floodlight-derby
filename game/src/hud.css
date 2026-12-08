@@ -99,29 +99,48 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #070a14; fon
 .motm b { color: #ffd23f; }
 .pause-title { font-size: 54px; font-weight: 900; text-align: center; letter-spacing: 6px; }
 
-/* Title: settings on the left, the keys on the right */
-.title-panel { display: flex; gap: 34px; align-items: flex-start; max-width: 1180px; }
-.title-panel .keys { margin-top: 6px; width: 330px; font-size: 13px; grid-template-columns: 1fr; gap: 2px; }
-.title-panel .keys b { margin-top: 6px; }
-.title-main .title { font-size: 56px; }
+/* Title: club and opponent on the left, formation, difficulty and length on the right, keys below */
+.title-panel { width: 1180px; max-width: 96vw; padding: 20px 30px 18px; }
+.title-panel .title { font-size: 52px; }
+.title-panel .subtitle { margin: 6px 0 8px; font-size: 14px; }
+.title-cols { display: flex; gap: 30px; align-items: flex-start; }
+.title-left { flex: 1.15; }
+.title-right { flex: 1; }
+.title-panel .row { margin: 7px 0; }
+.title-panel .row .lbl { width: 96px; font-size: 13px; flex: none; }
+.title-panel .btn { padding: 8px 13px; font-size: 15px; }
+.title-panel .btn sup { font-size: 9px; margin-left: 3px; letter-spacing: 1px; opacity: 0.8; }
+.title-panel .btn.primary { font-size: 22px; padding: 12px 30px; margin: 8px 0 0 106px; }
+.title-panel .keys { margin-top: 12px; grid-template-columns: repeat(4, 1fr); gap: 6px 18px; font-size: 12px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px; }
+.title-panel .keys div b { display: block; font-size: 12.5px; }
+.title-panel .keys div span { color: #b9c5de; }
 .row.top { align-items: flex-start; }
-.clubs { display: grid; grid-template-columns: repeat(4, 150px); gap: 6px; }
-.clubs.small { grid-template-columns: repeat(4, 150px); }
-.btn.club { display: flex; flex-direction: column; align-items: flex-start; padding: 6px 10px 7px; font-size: 14px; letter-spacing: 1px; text-align: left; }
-.btn.club i { display: block; width: 100%; height: 6px; border-radius: 3px; margin-bottom: 4px; }
-.btn.club small { font-size: 10.5px; font-weight: 700; letter-spacing: 0; opacity: 0.75; margin-top: 1px; }
-.clubs.small .btn.club { padding: 5px 10px; font-size: 13px; }
+.clubs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; flex: 1; }
+.btn.club { display: flex; flex-direction: column; align-items: flex-start; padding: 5px 9px 6px; font-size: 13px; letter-spacing: 1px; text-align: left; }
+.btn.club i { display: block; width: 100%; height: 5px; border-radius: 3px; margin-bottom: 3px; }
+.rival { flex: 1; background: rgba(255,255,255,0.07); border-radius: 10px; padding: 6px 12px; display: flex; flex-direction: column; }
+.rival i { display: block; height: 5px; border-radius: 3px; margin-bottom: 3px; }
+.rival b { font-size: 15px; letter-spacing: 1px; }
+.rival small { color: #b9c5de; font-size: 11.5px; }
+.board { position: relative; width: 180px; height: 112px; flex: none; border-radius: 6px; border: 2px solid rgba(255,255,255,0.55); background: repeating-linear-gradient(90deg, #2f8f3a 0 18px, #2a8235 18px 36px); overflow: hidden; }
+.board i { position: absolute; border: 2px solid rgba(255,255,255,0.55); }
+.board i.half { left: 100%; top: -2px; bottom: -2px; width: 0; border-width: 0 0 0 2px; margin-left: -2px; }
+.board i.box { left: -2px; top: 18%; width: 25%; height: 64%; }
+.board i.circle { right: -30px; top: 32%; width: 56px; height: 36%; border-radius: 50%; }
+.board b { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; font-size: 10px; line-height: 18px; text-align: center; color: #0c1226; font-weight: 900; box-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+.shape-blurb { color: #cfd9ee; font-size: 13px; font-style: italic; margin-left: 12px; align-self: center; }
+.cupnote .lbl { color: #ffd23f !important; }
 
 /* The cup bracket */
-.bracket { width: 980px; padding: 18px 30px 20px; }
-.bracket .ft { font-size: 44px; letter-spacing: 10px; font-weight: 900; color: #ffd23f; text-align: center; font-style: italic; line-height: 1; }
-.bhead { text-align: center; color: #dfe6f5; letter-spacing: 2px; font-weight: 800; margin: 8px 0 12px; }
-.bgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: stretch; }
-.bcol { display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
-.bcol h4 { margin: 0; text-align: center; color: #9fb3d9; letter-spacing: 2px; font-size: 13px; }
-.btie { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 5px 8px; border: 1px solid rgba(255,255,255,0.08); }
-.bteam { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; padding: 3px 0; color: #9aa6c2; }
-.bteam i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.bracket { width: 1180px; max-width: 96vw; padding: 16px 28px 18px; }
+.bracket .ft { font-size: 42px; letter-spacing: 10px; font-weight: 900; color: #ffd23f; text-align: center; font-style: italic; line-height: 1; }
+.bhead { text-align: center; color: #dfe6f5; letter-spacing: 2px; font-weight: 800; margin: 6px 0 10px; }
+.bgrid { display: grid; grid-template-columns: repeat(4, 1fr) 0.8fr; gap: 14px; align-items: stretch; }
+.bcol { display: flex; flex-direction: column; justify-content: space-around; gap: 6px; }
+.bcol h4 { margin: 0; text-align: center; color: #9fb3d9; letter-spacing: 2px; font-size: 12px; }
+.btie { background: rgba(255,255,255,0.06); border-radius: 8px; padding: 2px 8px; border: 1px solid rgba(255,255,255,0.08); }
+.bteam { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 13.5px; padding: 2px 0; color: #9aa6c2; }
+.bteam i { width: 11px; height: 11px; border-radius: 3px; flex: none; }
 .bteam span { flex: 1; }
 .bteam b { font-variant-numeric: tabular-nums; color: #dfe6f5; }
 .bteam b sup { font-size: 10px; color: #9fb3d9; margin-left: 2px; }
@@ -142,3 +161,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #070a14; fon
 .cuprun b { color: #ffd23f; }
 .result { position: relative; }
 .ft-trophy { position: absolute; left: 34px; top: 10px; font-size: 54px; filter: drop-shadow(0 4px 10px rgba(255,200,40,0.6)); }
+.cup-path { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cup-path span { background: rgba(255,210,63,0.14); border: 1px solid rgba(255,210,63,0.4); color: #ffe48a; border-radius: 7px; padding: 5px 9px; font-size: 12px; font-weight: 800; letter-spacing: 1px; }
+.cup-path i { color: #9fb3d9; font-style: normal; font-weight: 900; }
+.cup-path b { font-size: 24px; }

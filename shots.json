@@ -1,6 +1,6 @@
 [
-  {"name": "1-match.jpg", "query": "?shot=match&cup=2&seed=28&minute=75&hint=0&moment=shot&extra=0&live=12&warm=40&eye=-44,23,42&look=-7,0,-2&fov=44"},
-  {"name": "2-goal.jpg", "query": "?shot=goal&cup=2&seed=28&kind=bicycle&hint=0&after=2&goalview=action&card=0"},
-  {"name": "3-fulltime.jpg", "query": "?shot=fulltime&cup=2&seed=28&warm=100&live=60"},
-  {"name": "4-cup.jpg", "query": "?shot=bracket&cup=2&seed=28&played=1"}
+  {"name": "1-match.jpg", "query": "?shot=match&cup=3&seed=28&minute=75&hint=0&moment=shot&extra=0&live=12&warm=40&eye=-44,23,42&look=-7,0,-2&fov=44"},
+  {"name": "2-goal.jpg", "query": "?shot=goal&cup=3&seed=28&kind=bicycle&hint=0&after=2&goalview=action&card=0"},
+  {"name": "3-fulltime.jpg", "query": "?shot=fulltime&cup=3&seed=28&warm=100&live=60"},
+  {"name": "4-clubs.jpg", "query": "?mode=1"}
 ]
