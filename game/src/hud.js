@@ -3,6 +3,7 @@
 // controls strip and the big captions (GOAL!, SAVE!, CORNER, HALF TIME).
 import { PITCH, TACTICS } from './config.js';
 import { clockText } from './match-rules.js';
+import { commentaryFor, commentaryMinute } from './commentary.js';
 
 const FINISH_NAMES = { bicycle: 'BICYCLE KICK', volley: 'VOLLEY', header: 'DIVING HEADER', finesse: 'CURLER' };
 const ROLE_NAMES = { GK: 'GOALKEEPER', LB: 'LEFT BACK', RB: 'RIGHT BACK', LM: 'LEFT MIDFIELD', CM: 'CENTRE MIDFIELD', RM: 'RIGHT MIDFIELD', ST: 'STRIKER' };
@@ -33,6 +34,7 @@ export function buildHud(root, world) {
     <div class="controls-hint"><b>WASD</b> move · <b>SHIFT</b> sprint · <b>HOLD L-CLICK</b> shoot (+SHIFT curl) · <b>R-CLICK</b> pass · <b>SPACE</b> through ball / slide · <b>Q F</b> skills · <b>E</b> switch · <b>1-3</b> tactics · <b>C</b> camera</div>
     <div class="banner"></div>
     <div class="restart-hint"></div>
+    <div class="commentary" style="opacity:0"><b class="cm-min"></b><span class="cm-text"></span></div>
     <div class="replay-badge" style="display:none">● REPLAY <span>any key to skip</span></div>`;
   const q = (s) => root.querySelector(s);
   return {
@@ -51,6 +53,8 @@ export function buildHud(root, world) {
     banner: q('.banner'),
     restart: q('.restart-hint'),
     replay: q('.replay-badge'),
+    commentary: q('.commentary'), cmMin: q('.cm-min'), cmText: q('.cm-text'),
+    commentaryUntil: 0,
     bannerUntil: 0,
     bannerKey: '',
     last: {},
@@ -103,6 +107,7 @@ export function updateHud(hud, world, time) {
     set(hud, 'pw', hud.pw.style, `${pw}%`, 'width');
     set(hud, 'pwV', hud.pwV, pw > 0 ? `${pw}%` : world.ball.owner === c ? 'HOLD CLICK' : '—');
   }
+  if (time > hud.commentaryUntil && hud.commentary.style.opacity !== '0') hud.commentary.style.opacity = '0';
   if (time > hud.bannerUntil && hud.banner.innerHTML) { hud.banner.innerHTML = ''; hud.banner.className = 'banner'; }
   // Your restart: say how to take it.
   const sp = world.setPiece;
@@ -142,6 +147,13 @@ function drawRadar(canvas, world) {
 /** Turn match events into captions. */
 export function bannerForEvents(hud, world, events, time) {
   for (const e of events) {
+    const line = commentaryFor(world, e);
+    if (line && (e.type === 'goal' || e.type === 'acrobatic' || time > hud.commentaryUntil - 2.6)) {
+      hud.cmMin.textContent = commentaryMinute(world);
+      hud.cmText.textContent = line;
+      hud.commentary.style.opacity = '1';
+      hud.commentaryUntil = time + 4.5;
+    }
     if (e.type === 'goal') {
       const r = e.record;
       const who = r.ownGoal ? `${r.name} (own goal)` : r.name;

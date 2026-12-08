@@ -54,7 +54,10 @@ export function buildShotScene(name, seed, params) {
       const skip = Number(params.get('skipShots') || 0);
       let seen = 0;
       runUntil(world, (w) => w.events.some((e) => e.type === 'shot' && e.player.team === team) && seen++ >= skip, keepTail);
-      events.push(...tail.filter((e) => e.type === 'shot').slice(-1));
+      // The strike, and the acrobatic move it came from (if it was one).
+      const last = tail.filter((e) => e.type === 'shot').slice(-1);
+      const acrobatic = tail.filter((e) => e.type === 'acrobatic' && last.length && e.player === last[0].player && e.at === last[0].at);
+      events.push(...last, ...acrobatic);
     }
     const extra = Number(params.get('extra') || 0);
     for (let i = 0; i < extra; i++) { stepWorld(world, STEP, null); world.events.length = 0; }

@@ -46,8 +46,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #070a14; fon
 
 .controls-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); font-size: 13px; color: #d7def0; background: rgba(9,13,28,0.6); padding: 6px 14px; border-radius: 16px; white-space: nowrap; }
 .controls-hint b { color: #ffd23f; }
-.restart-hint { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); font-size: 18px; font-weight: 800; color: #fff; background: rgba(9,13,28,0.85); border: 2px solid #ffd23f; padding: 8px 18px; border-radius: 10px; white-space: nowrap; animation: pulse 1.2s ease-in-out infinite; }
+.restart-hint { position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); font-size: 18px; font-weight: 800; color: #fff; background: rgba(9,13,28,0.85); border: 2px solid #ffd23f; padding: 8px 18px; border-radius: 10px; white-space: nowrap; animation: pulse 1.2s ease-in-out infinite; }
 .restart-hint b { color: #ffd23f; }
+.commentary { position: absolute; left: 50%; bottom: 50px; transform: translateX(-50%); max-width: 56%; font-size: 21px; font-weight: 700; color: #fff; background: linear-gradient(90deg, rgba(9,13,28,0.92), rgba(9,13,28,0.78)); border-left: 5px solid #ffd23f; padding: 8px 16px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity 0.4s; box-shadow: 0 6px 18px rgba(0,0,0,0.45); }
+.commentary .cm-min { color: #ffd23f; margin-right: 10px; }
 .replay-badge { position: absolute; top: 96px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 900; letter-spacing: 4px; color: #fff; background: rgba(200,30,40,0.85); padding: 6px 18px; border-radius: 8px; font-style: italic; }
 .replay-badge span { font-size: 12px; letter-spacing: 1px; font-style: normal; opacity: 0.8; margin-left: 8px; }
 @keyframes pulse { 50% { box-shadow: 0 0 18px rgba(255,210,63,0.6); } }
