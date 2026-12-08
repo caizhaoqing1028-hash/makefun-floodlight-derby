@@ -73,12 +73,21 @@ export function buildFieldMarkers(scene, world) {
   const aim = flat(new THREE.Mesh(aimGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, depthWrite: false })), 0.05);
   scene.add(aim);
   const pressRings = world.players.map(() => {
-    const r = flat(new THREE.Mesh(new THREE.RingGeometry(0.72, 0.84, 24), new THREE.MeshBasicMaterial({ color: 0xff4040, transparent: true, opacity: 0.85, depthWrite: false })), 0.038);
+    const r = flat(new THREE.Mesh(new THREE.RingGeometry(0.7, 0.92, 28), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.95, depthWrite: false })), 0.038);
     r.visible = false;
     scene.add(r);
     return r;
   });
-  return { perPlayer, halo, stamina, arrow, tag, tagFor: null, target, aim, pressRings, staminaShown: -1 };
+  // Closing-down lines: from each presser to the man on the ball.
+  const lineGeo = new THREE.PlaneGeometry(1, 0.2);
+  lineGeo.translate(0.5, 0, 0);
+  const pressLines = world.players.map(() => {
+    const l = flat(new THREE.Mesh(lineGeo, new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0.75, depthWrite: false })), 0.045);
+    l.visible = false;
+    scene.add(l);
+    return l;
+  });
+  return { perPlayer, halo, stamina, arrow, tag, tagFor: null, target, aim, pressRings, pressLines, staminaShown: -1 };
 }
 
 export function updateFieldMarkers(m, world, time, intent) {
@@ -141,11 +150,21 @@ export function updateFieldMarkers(m, world, time, intent) {
     const r = m.pressRings[i];
     const t = world.teams[p.team];
     r.visible = t.pressers && t.pressers.has(p) && world.phase === 'play' && p !== c && (t.isHuman || world.showAllPress);
+    const line = m.pressLines[i];
+    const carrier = world.ball.owner;
+    line.visible = r.visible && !!carrier && carrier.team !== p.team;
     if (r.visible) {
       r.position.set(p.x, 0.038, p.z);
-      const s = 1 + ((time * 2 + i * 0.3) % 1) * 0.5;
+      const s = 1 + ((time * 2 + i * 0.3) % 1) * 0.45;
       r.scale.set(s, s, 1);
-      r.material.opacity = 0.9 - ((time * 2 + i * 0.3) % 1) * 0.7;
+      r.material.opacity = 1 - ((time * 2 + i * 0.3) % 1) * 0.6;
+    }
+    if (line.visible) {
+      const dx = carrier.x - p.x, dz = carrier.z - p.z;
+      const len = Math.max(0.1, Math.hypot(dx, dz) - 0.9);
+      line.position.set(p.x, 0.045, p.z);
+      line.rotation.z = -Math.atan2(dz, dx);
+      line.scale.set(len, 1, 1);
     }
   }
 }

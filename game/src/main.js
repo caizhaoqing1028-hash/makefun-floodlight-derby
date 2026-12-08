@@ -184,6 +184,7 @@ function startShot(name) {
   reactToEvents(view, world, scene.events);
   bannerForEvents(hud, world, scene.events, 0);
   let intent = null;
+  if (name === 'press' && !cam) view.director.mode = 'player';
   if (name === 'shot') {
     const c = world.controlled;
     const gx = world.teams[0].dir * PITCH.halfLength;
@@ -209,6 +210,13 @@ function startShot(name) {
     view.director.snap = true;
     renderMatch(view, world, t, STEP, intent);
   }
+  // The press is assigned on the step after the ball changes hands: wait for it.
+  for (let i = 0; name === 'press' && world.teams[0].pressers.size === 0 && i < 30; i++) {
+    t += STEP;
+    stepWorld(world, STEP, null);
+    world.events.length = 0;
+    renderMatch(view, world, t, STEP, intent);
+  }
   updateHud(hud, world, t);
   if (name === 'fulltime') { hudRoot.style.visibility = 'hidden'; showFullTime(screens, world, () => {}, () => {}); }
   document.body.classList.add('shot');
@@ -223,5 +231,7 @@ if (params.get('shot')) startShot(params.get('shot'));
 else {
   menu();
   if (params.get('autoplay')) { screens.innerHTML = ''; hudRoot.style.visibility = ''; newMatch(); }
+  // Let the screenshot tool know the title screen has drawn.
+  setTimeout(() => { window.__shotReady = true; }, 2500);
   requestAnimationFrame(frame);
 }

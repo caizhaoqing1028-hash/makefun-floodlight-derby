@@ -22,7 +22,7 @@ function runUntil(world, done, sink) {
   return false;
 }
 
-export const SHOT_SCENES = ['match', 'goal', 'shot', 'fulltime'];
+export const SHOT_SCENES = ['match', 'goal', 'shot', 'press', 'fulltime'];
 
 /**
  * Build the world for a scene. Returns { world, events, setup } where events are the last
@@ -83,6 +83,19 @@ export function buildShotScene(name, seed, params) {
       return d < 24 && d > 15;
     }, keepTail);
     world.freezeAI = true;
+  } else if (name === 'press') {
+    // Our side switches to High Press as the other side brings the ball out of defence.
+    const from = minute || 60;
+    runUntil(world, (w) => w.half === 2 && matchMinute(w) >= from && w.phase === 'play', keepTail);
+    runUntil(world, (w) => {
+      const o = w.ball.owner;
+      if (!o || o.team !== 1 || o.isKeeper || w.phase !== 'play') return false;
+      const progress = (o.x + PITCH.halfLength * w.teams[1].dir) * w.teams[1].dir;
+      return progress > 24 && progress < 44;
+    }, keepTail);
+    world.teams[0].tactic = 2;
+    world.teams[0].pressCall = 3.5;
+    events.push({ type: 'tactic', team: 0, tactic: 2 });
   } else if (name === 'fulltime') {
     runUntil(world, (w) => w.phase === 'fulltime', keepTail);
     events.push(...tail.filter((e) => e.type === 'fulltime'));

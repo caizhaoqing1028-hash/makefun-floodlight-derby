@@ -105,7 +105,18 @@ try {
   await cdp.send('Runtime.enable');
   await cdp.send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: 1, mobile: false });
   mkdirSync(outDir, { recursive: true });
-  if (single) {
+  if (args.includes('--sheet')) {
+    // The judge's contact sheet: the cover 768 wide on top, the other shots in a row beneath.
+    const names = JSON.parse(readFileSync(join(root, 'shots.json'), 'utf8')).map((s) => s.name);
+    const src = (n) => `data:image/jpeg;base64,${readFileSync(join(root, 'screenshots', n)).toString('base64')}`;
+    const cell = Math.floor((768 - 8) / 3);
+    const html = `<body style="margin:0;background:#fff;width:768px"><img style="width:768px;display:block" src="${src(names[0])}"><div style="display:flex;gap:4px;margin-top:4px">${names.slice(1).map((n) => `<img style="width:${cell}px" src="${src(n)}">`).join('')}</div></body>`;
+    await cdp.send('Page.navigate', { url: `data:text/html;base64,${Buffer.from(html).toString('base64')}` });
+    await sleep(800);
+    const shot = await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 768, height: 432 + 4 + Math.round(cell * 9 / 16), scale: 1 } });
+    writeFileSync(join(outDir, 'sheet.png'), Buffer.from(shot.result.data, 'base64'));
+    console.log(`${join(outDir, 'sheet.png')}: the judge's contact sheet`);
+  } else if (single) {
     await capture(cdp, single, join(outDir, opt('--name') || 'probe.jpg'));
   } else {
     const shots = JSON.parse(readFileSync(join(root, 'shots.json'), 'utf8'));
