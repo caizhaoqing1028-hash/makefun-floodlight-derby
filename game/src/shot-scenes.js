@@ -75,7 +75,8 @@ export function buildShotScene(name, seed, params) {
     world.freezeAI = true;
   } else if (name === 'fulltime') {
     runUntil(world, (w) => w.phase === 'fulltime', keepTail);
-    for (let i = 0; i < 90; i++) { stepWorld(world, STEP, null); world.events.length = 0; }
+    events.push(...tail.filter((e) => e.type === 'fulltime'));
+    for (let i = 0; i < 30; i++) { stepWorld(world, STEP, null); world.events.length = 0; }
   }
   return { world, events };
 }

@@ -57,7 +57,7 @@ export function playerOfTheMatch(world) {
   const winner = a.score === b.score ? -1 : a.score > b.score ? 0 : 1;
   for (const p of world.players) {
     const s = p.stats;
-    const v = s.goals * 10 + s.passesDone * 0.5 + s.saves * 2.5 + s.tackles * 1.0 + s.shots * 0.6 + (p.team === winner ? 12 : 0);
+    const v = s.goals * 10 + s.passesDone * 0.5 + s.saves * 2.5 + s.tackles * 0.5 + s.shots * 0.6 + (p.team === winner ? 15 : 0);
     if (v > bv) { bv = v; best = p; }
   }
   return best;
@@ -90,7 +90,7 @@ export function showFullTime(root, world, onRematch, onMenu) {
   }).join('');
   const motm = playerOfTheMatch(world);
   const winner = a.score === b.score ? 'HONOURS EVEN' : `${(a.score > b.score ? a : b).def.name.toUpperCase()} WIN`;
-  root.innerHTML = `<div class="screen" style="background:radial-gradient(ellipse at center, rgba(8,12,30,0.25), rgba(4,6,16,0.8))"><div class="panel result">
+  root.innerHTML = `<div class="screen" style="background:radial-gradient(ellipse at center, rgba(8,12,30,0.15), rgba(4,6,16,0.45))"><div class="panel result">
     <div class="ft">FULL TIME</div>
     <div class="final">
       <div class="fteam"><i style="background:${a.def.shirt}"></i>${a.def.display}</div>

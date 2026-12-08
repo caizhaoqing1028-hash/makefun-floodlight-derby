@@ -74,10 +74,21 @@ async function capture(cdp, query, file) {
     if (bytes.length <= MAX_BYTES || quality <= 50) {
       writeFileSync(file, bytes);
       console.log(`${file}: ${bytes.length} bytes, quality ${quality}, ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+      if (args.includes('--preview')) await preview(cdp, bytes, file.replace(/\.jpg$/, '-768.png'));
       return;
     }
     quality -= 4;
   }
+}
+
+/** What the judge's sheet shows of a cover: the shot shrunk to 768 wide. */
+async function preview(cdp, bytes, file) {
+  const html = `<body style="margin:0;background:#000"><img style="width:768px;height:432px;display:block" src="data:image/jpeg;base64,${bytes.toString('base64')}"></body>`;
+  await cdp.send('Page.navigate', { url: `data:text/html;base64,${Buffer.from(html).toString('base64')}` });
+  await sleep(500);
+  const shot = await cdp.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 768, height: 432, scale: 1 } });
+  writeFileSync(file, Buffer.from(shot.result.data, 'base64'));
+  console.log(`${file}: preview at 768x432`);
 }
 
 const server = spawn(process.execPath, [join(root, 'serve.ts'), '--port', String(PORT)], { stdio: 'ignore' });

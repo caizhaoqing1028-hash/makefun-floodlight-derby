@@ -40,8 +40,12 @@ function framing(dir, world, time) {
     };
   }
   if (world.phase === 'fulltime' || world.phase === 'halftime') {
-    const a = time * 0.06;
-    return { eye: new THREE.Vector3(Math.sin(a) * 62, 34, Math.cos(a) * 52), focus: new THREE.Vector3(0, 0, 0), fov: 40 };
+    // A slow circle low over the pitch, round the players at the final whistle.
+    let cx = 0, cz = 0;
+    for (const p of world.players) { cx += p.x; cz += p.z; }
+    cx /= world.players.length; cz /= world.players.length;
+    const a = time * 0.06 + 0.4;
+    return { eye: new THREE.Vector3(cx + Math.sin(a) * 30, 13, cz + Math.cos(a) * 26), focus: new THREE.Vector3(cx, 1.5, cz), fov: 46 };
   }
   if (dir.mode === 'wide') {
     // The whole pitch, both goals in view; it drifts a little with play unless held centred.

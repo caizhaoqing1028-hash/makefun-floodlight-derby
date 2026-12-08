@@ -228,7 +228,8 @@ export function buildBigScreen(scene, teams) {
     leg.position.set(t * 5, -5.5, -0.3);
     group.add(leg);
   }
-  group.position.set(PITCH.halfLength + STAND_GAP + 14, 27, 0);
+  // Above the east stand, toward its north end where the broadcast graphics leave it in view.
+  group.position.set(PITCH.halfLength + STAND_GAP + 14, 26, -20);
   group.rotation.y = -Math.PI / 2;
   scene.add(group);
   return { canvas, texture, teams, key: '' };

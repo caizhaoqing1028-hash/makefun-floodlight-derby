@@ -71,10 +71,34 @@ function soundForEvents(events) {
   wasWoodwork = world.ball.hitWoodwork;
 }
 
+/**
+ * Adaptive quality: if the machine cannot hold a smooth frame rate, step down the render
+ * resolution, then the shadow detail, then the crowd's waving arms, one step every few seconds.
+ */
+const quality = { samples: 0, total: 0, level: 0 };
+function adaptQuality(dt) {
+  if (!view || quality.level >= 3) return;
+  quality.samples += 1;
+  quality.total += dt;
+  if (quality.samples < 150) return;
+  const average = quality.total / quality.samples;
+  quality.samples = 0; quality.total = 0;
+  if (average < 1 / 45) return;
+  quality.level += 1;
+  if (quality.level === 1) renderer.setPixelRatio(1);
+  if (quality.level === 2) {
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    view.scene.traverse((o) => { if (o.isDirectionalLight && o.shadow.map) { o.shadow.mapSize.set(2048, 2048); o.shadow.map.dispose(); o.shadow.map = null; } });
+  }
+  if (quality.level === 3) view.crowd.arms.visible = false;
+  fit();
+}
+
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   clock += dt;
+  adaptQuality(dt);
   if (world && view) {
     {
       const intent = readIntent(input, view.camera, STEP);

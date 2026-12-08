@@ -146,7 +146,11 @@ function endHalf(world) {
   } else {
     setPhase(world, 'fulltime');
     world.ball.owner = null;
-    world.emit('fulltime', {});
+    // The winners celebrate on the pitch; a draw leaves everyone standing.
+    const [a, b] = world.teams;
+    const winner = a.score === b.score ? null : a.score > b.score ? a : b;
+    if (winner) for (const p of winner.players) p.celebrate = 600;
+    world.emit('fulltime', { winner: winner ? winner.index : -1 });
   }
 }
 

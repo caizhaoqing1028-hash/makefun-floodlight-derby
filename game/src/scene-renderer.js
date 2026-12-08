@@ -63,7 +63,7 @@ export function buildMatchScene(renderer, world) {
   const players = world.players.map((p) => {
     const model = buildPlayerModel(p, world.teams[p.team].def, random);
     // Drawn a touch larger than life so the kits read from the broadcast gantry.
-    model.scale.setScalar(1.1);
+    model.scale.setScalar(1.15);
     scene.add(model);
     return model;
   });
@@ -95,6 +95,11 @@ export function reactToEvents(view, world, events) {
     }
     if (e.type === 'save') view.crowdTarget[e.player.team] = Math.max(view.crowdTarget[e.player.team], 0.5);
     if (e.type === 'fulltime') {
+      if (e.winner >= 0) {
+        const def = world.teams[e.winner].def;
+        launchGoalEffects(view.fx, world.teams[e.winner].dir > 0 ? -1 : 1, [def.shirt, def.shirtTrim, '#ffffff'], view.random);
+        view.goalFlash = 3;
+      }
       const a = world.teams[0].score, b = world.teams[1].score;
       view.crowdTarget[0] = a >= b ? 0.9 : 0.1;
       view.crowdTarget[1] = b >= a ? 0.9 : 0.1;

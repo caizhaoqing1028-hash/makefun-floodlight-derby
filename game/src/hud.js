@@ -30,7 +30,8 @@ export function buildHud(root, world) {
     </div>
     <div class="radar"><canvas width="228" height="148"></canvas></div>
     <div class="controls-hint"><b>WASD</b> move · <b>SHIFT</b> sprint · <b>HOLD L-CLICK</b> shoot · <b>R-CLICK</b> pass · <b>SPACE</b> through ball / slide · <b>E</b> switch · <b>1-3</b> tactics · <b>C</b> camera</div>
-    <div class="banner"></div>`;
+    <div class="banner"></div>
+    <div class="restart-hint"></div>`;
   const q = (s) => root.querySelector(s);
   return {
     root,
@@ -46,6 +47,7 @@ export function buildHud(root, world) {
     hint: q('.controls-hint'),
     tactics: q('.tactics'),
     banner: q('.banner'),
+    restart: q('.restart-hint'),
     bannerUntil: 0,
     bannerKey: '',
     last: {},
@@ -99,6 +101,12 @@ export function updateHud(hud, world, time) {
     set(hud, 'pwV', hud.pwV, pw > 0 ? `${pw}%` : world.ball.owner === c ? 'HOLD CLICK' : '—');
   }
   if (time > hud.bannerUntil && hud.banner.innerHTML) { hud.banner.innerHTML = ''; hud.banner.className = 'banner'; }
+  // Your restart: say how to take it.
+  const sp = world.setPiece;
+  const yours = !world.autopilot && world.phase !== 'play' && sp && sp.taker === world.controlled && (world.phase === 'kickoff' || world.phase === 'setpiece');
+  const label = yours ? { kickoff: 'KICK-OFF', throw: 'THROW-IN', corner: 'CORNER', goalkick: 'GOAL KICK' }[sp.kind] : '';
+  set(hud, 'restart', hud.restart, yours ? `YOUR ${label} · aim with the mouse · <b>R-CLICK</b> pass · <b>SPACE</b> lofted ball · <b>HOLD L-CLICK</b> shoot` : '', 'innerHTML');
+  hud.restart.style.display = yours ? '' : 'none';
   drawRadar(hud.radar, world);
 }
 
