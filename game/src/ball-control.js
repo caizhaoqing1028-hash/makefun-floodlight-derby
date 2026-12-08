@@ -1,0 +1,251 @@
+// Touching the ball: first touch and possession, the dribble, passes (ground, lofted, through),
+// shots that rise with power, standing tackles and slide tackles.
+import { BALL, KICK, PITCH, PLAYER } from './config.js';
+import { attackGoalX, clamp, inOwnPenaltyArea } from './pitch-math.js';
+import { spinTheBall } from './ball-physics.js';
+
+/** Give the ball to a player: it now moves with their dribble. */
+export function takePossession(world, p) {
+  const ball = world.ball;
+  if (ball.owner === p) return;
+  const prev = ball.lastTouch;
+  ball.owner = p;
+  ball.intended = null;
+  ball.spin = 0;
+  ball.inNet = false;
+  p.stats.touches += 1;
+  if (prev && prev !== p && world.pendingPass && world.pendingPass.from === prev) {
+    if (prev.team === p.team) {
+      prev.stats.passesDone += 1;
+      world.pendingAssist = prev;
+    }
+    world.pendingPass = null;
+  }
+  if (prev && prev.team !== p.team) world.pendingAssist = null;
+  if (world.pendingPass && world.pendingPass.from.team !== p.team) world.pendingPass = null;
+  ball.lastTouch = p;
+  world.emit('touch', { player: p });
+}
+
+/** Who, if anyone, controls a free ball this step: the closest player close enough to trap it. */
+export function resolveLooseBall(world) {
+  const ball = world.ball;
+  if (ball.owner || ball.inNet || world.phase !== 'play') return;
+  const speed = Math.hypot(ball.vx, ball.vz);
+  let best = null;
+  let bestD = Infinity;
+  for (const p of world.players) {
+    if (p.state === 'stumble' || p.blind > 0) continue;
+    if (ball.kickLock > 0 && ball.lockedKicker === p) continue;
+    const d = Math.hypot(ball.x - p.x, ball.z - p.z);
+    const hands = p.isKeeper && inOwnPenaltyArea(world.teams[p.team].dir, p.x, p.z);
+    const keeperReach = hands && p.state === 'dive';
+    const range = BALL.controlRange + (keeperReach ? 1.0 : hands ? 0.3 : 0) + (p.state === 'slide' ? 0.45 : 0);
+    const height = hands ? 2.6 : BALL.controlHeight + (ball.intended === p ? 0.35 : 0);
+    if (d > range || ball.y > height) continue;
+    // A hard shot runs past an outfield player unless it was meant for them.
+    if (!p.isKeeper && speed > 21 && ball.intended !== p && ball.y > 0.5) continue;
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  if (!best) return;
+  if (best.state === 'slide') {
+    // A slide pokes the ball away rather than winning it cleanly.
+    knockLoose(world, best, Math.cos(best.facing), Math.sin(best.facing), 7.5);
+    best.stats.tackles += 1;
+    world.emit('tackle', { player: best, slide: true });
+    return;
+  }
+  const fromRival = ball.lastTouch && ball.lastTouch.team !== best.team;
+  if (best.isKeeper && fromRival && speed > 12) {
+    const team = world.teams[best.team];
+    best.stats.saves += 1;
+    team.stats.saves += 1;
+    if (world.lastShot && world.lastShot.team !== best.team) world.lastShot.saved = true;
+    if (speed > 19 && world.rng.chance(0.55)) {
+      // Too hot to hold: palm it away, wide of the post.
+      const side = Math.sign(ball.z) || (world.rng.chance(0.5) ? 1 : -1);
+      // Round the post for a corner, or back out into the box for a scramble.
+      if (world.rng.chance(0.55)) knockLoose(world, best, -team.dir * 0.45, side, speed * 0.42);
+      else knockLoose(world, best, team.dir * 0.7, side * 0.8, speed * 0.36);
+      ball.vy = 3.5;
+      ball.kickLock = 0.35; ball.lockedKicker = best;
+      world.emit('save', { player: best, parried: true });
+      return;
+    }
+    takePossession(world, best);
+    world.emit('save', { player: best, parried: false });
+    return;
+  }
+  takePossession(world, best);
+}
+
+/** Keep the ball at the carrier's feet, a little ahead in the direction they face. */
+export function dribble(world, dt) {
+  const ball = world.ball;
+  const p = ball.owner;
+  if (!p) return;
+  const speed = Math.hypot(p.vx, p.vz);
+  const lead = 0.55 + Math.min(speed, 9) * 0.045;
+  const tx = p.x + Math.cos(p.facing) * lead;
+  const tz = p.z + Math.sin(p.facing) * lead;
+  const k = Math.min(1, dt * 16);
+  const nx = ball.x + (tx - ball.x) * k;
+  const nz = ball.z + (tz - ball.z) * k;
+  ball.vx = (nx - ball.x) / dt; ball.vz = (nz - ball.z) / dt;
+  ball.x = nx; ball.z = nz;
+  ball.y = BALL.radius; ball.vy = 0;
+  spinTheBall(ball, dt);
+}
+
+function release(world, p, vx, vy, vz, spin = 0) {
+  const ball = world.ball;
+  ball.owner = null;
+  ball.vx = vx; ball.vy = vy; ball.vz = vz;
+  ball.spin = spin;
+  ball.kickLock = KICK.receiveLock;
+  ball.lockedKicker = p;
+  ball.lastTouch = p;
+  ball.y = Math.max(ball.y, BALL.radius + 0.01);
+  p.kickAnim = 1;
+  p.kickFoot = -p.kickFoot;
+  p.facing = Math.atan2(vz, vx);
+}
+
+/** A ground pass to a team-mate, led to where they are running. */
+export function passTo(world, p, mate, weight = 1) {
+  const ball = world.ball;
+  let tx = mate.x, tz = mate.z;
+  const d0 = Math.hypot(tx - ball.x, tz - ball.z);
+  const t = d0 / 16;
+  tx += mate.vx * t * 0.9; tz += mate.vz * t * 0.9;
+  const d = Math.hypot(tx - ball.x, tz - ball.z);
+  const speed = clamp((d * 0.95 + 7.5) * weight, KICK.passMin, KICK.passMax);
+  release(world, p, ((tx - ball.x) / d) * speed, 0.6, ((tz - ball.z) / d) * speed, 0);
+  ball.intended = mate;
+  world.pendingPass = { from: p, to: mate };
+  p.stats.passes += 1;
+  world.emit('pass', { player: p, to: mate, lofted: false });
+}
+
+/** A lofted ball that drops onto a point (crosses, switches of play, through balls over the top). */
+export function loftTo(world, p, x, z, mate = null) {
+  const ball = world.ball;
+  const d = Math.max(4, Math.hypot(x - ball.x, z - ball.z));
+  const hSpeed = clamp(KICK.loftPassSpeed + d * 0.16, 12, 26);
+  const flight = d / hSpeed;
+  const vy = (BALL.gravity * flight) / 2;
+  const boost = 1 + BALL.airDrag * flight * 0.55;
+  release(world, p, ((x - ball.x) / d) * hSpeed * boost, vy, ((z - ball.z) / d) * hSpeed * boost, 0);
+  ball.intended = mate;
+  if (mate) world.pendingPass = { from: p, to: mate };
+  p.stats.passes += 1;
+  world.emit('pass', { player: p, to: mate, lofted: true });
+}
+
+/**
+ * A shot at a spot in the goal mouth (aimZ across, aimY up). Power (0..1) adds pace and rise; a
+ * tired legs, a marker close by and a full-power strike all spread the shot.
+ */
+export function shootAt(world, p, aimZ, aimY, power, pressure = 0) {
+  const ball = world.ball;
+  const rng = world.rng;
+  const team = world.teams[p.team];
+  const gx = attackGoalX(team.dir);
+  const tired = 1 - p.stamina / PLAYER.staminaMax;
+  const range = Math.hypot(attackGoalX(team.dir) - ball.x, ball.z);
+  const spread = 0.3 + range * 0.03 + pressure * 0.9 + tired * 0.7 + Math.max(0, power - 0.85) * 3.2;
+  const z = aimZ + rng.wobble() * spread;
+  const y = clamp(aimY + rng.wobble() * spread * 0.45 + power * 0.25, 0.25, 3.4);
+  const dx = gx - ball.x, dz = z - ball.z;
+  const d = Math.hypot(dx, dz);
+  const speed = KICK.shotMin + (KICK.shotMax - KICK.shotMin) * power;
+  const flight = d / (speed * (1 - BALL.airDrag * 0.25 * d / speed));
+  const vy = (y - BALL.radius) / flight + (BALL.gravity * flight) / 2;
+  const spin = clamp(-Math.sign(z) * (0.4 + power * 0.6) * (0.5 + rng.next()), -1.5, 1.5) * (d > 14 ? 1 : 0.3);
+  release(world, p, (dx / d) * speed, Math.min(vy, 9.5), (dz / d) * speed, spin);
+  ball.intended = null;
+  p.stats.shots += 1;
+  world.teams[p.team].stats.shots += 1;
+  const onFrame = Math.abs(z) < PITCH.goalWidth / 2 - 0.1 && y < PITCH.goalHeight - 0.05;
+  world.lastShot = { player: p, team: p.team, onFrame, time: world.matchTime, at: world.time, power, saved: false };
+  if (onFrame) world.teams[p.team].stats.onTarget += 1;
+  world.emit('shot', { player: p, power });
+}
+
+/** Knock the ball off its carrier, rolling away in the given direction. */
+export function knockLoose(world, by, dirX, dirZ, speed) {
+  const ball = world.ball;
+  const victim = ball.owner;
+  ball.owner = null;
+  const len = Math.hypot(dirX, dirZ) || 1;
+  ball.vx = (dirX / len) * speed; ball.vz = (dirZ / len) * speed; ball.vy = 1.2;
+  ball.kickLock = 0.18;
+  ball.lockedKicker = victim || null;
+  ball.lastTouch = by;
+  ball.intended = null;
+  if (victim && victim !== by) { victim.state = 'stumble'; victim.stateTime = 0; }
+}
+
+/** A standing tackle: works best close, from the front or side, on a slow or tired dribbler. */
+export function tryTackle(world, p) {
+  const ball = world.ball;
+  if (p.tackleCooldown > 0) return false;
+  p.tackleCooldown = PLAYER.tackleCooldown;
+  p.state = 'lunge'; p.stateTime = 0;
+  const carrier = ball.owner;
+  const dx = ball.x - p.x, dz = ball.z - p.z;
+  const d = Math.hypot(dx, dz);
+  p.facing = Math.atan2(dz, dx);
+  p.vx += (dx / (d || 1)) * 4; p.vz += (dz / (d || 1)) * 4;
+  if (!carrier || carrier.team === p.team || d > PLAYER.tackleRange) return false;
+  const carrierSpeed = Math.hypot(carrier.vx, carrier.vz);
+  const behind = Math.cos(carrier.facing - Math.atan2(p.z - carrier.z, p.x - carrier.x)) < -0.4;
+  let chance = 0.78 - d * 0.18 - carrierSpeed * 0.025 + (1 - carrier.stamina / 100) * 0.2 + (p.stamina / 100) * 0.08;
+  if (behind) chance -= 0.25;
+  const won = world.rng.chance(clamp(chance, 0.12, 0.9));
+  world.emit('tackle', { player: p, won });
+  if (!won) return false;
+  p.stats.tackles += 1;
+  world.teams[p.team].stats.tackles += 1;
+  if (world.rng.chance(0.55)) {
+    ball.owner = null;
+    carrier.state = 'stumble'; carrier.stateTime = 0;
+    takePossession(world, p);
+  } else {
+    knockLoose(world, p, dx + world.rng.wobble() * 0.6, dz + world.rng.wobble() * 0.6, 5.5);
+  }
+  return true;
+}
+
+/** A slide tackle: a long, committed lunge along the ground that pokes the ball away if it meets it. */
+export function startSlide(world, p, dirX, dirZ) {
+  if (p.tackleCooldown > 0 || p.state !== 'run') return false;
+  const len = Math.hypot(dirX, dirZ) || 1;
+  p.state = 'slide'; p.stateTime = 0; p.slideResolved = false;
+  p.tackleCooldown = PLAYER.tackleCooldown * 1.6;
+  const speed = 10.5;
+  p.vx = (dirX / len) * speed; p.vz = (dirZ / len) * speed;
+  p.facing = Math.atan2(dirZ, dirX);
+  p.stamina = Math.max(0, p.stamina - 8);
+  world.emit('slide', { player: p });
+  return true;
+}
+
+/** While a slide is live, meeting a carried ball pokes it away from the dribbler. */
+export function resolveSlideContact(world) {
+  const ball = world.ball;
+  const carrier = ball.owner;
+  if (!carrier) return;
+  for (const p of world.players) {
+    if (p.state !== 'slide' || p.team === carrier.team || p.stateTime > 0.6 || p.slideResolved) continue;
+    const d = Math.hypot(ball.x - p.x, ball.z - p.z);
+    if (d > 1.15) continue;
+    p.slideResolved = true;
+    if (world.rng.chance(0.82)) {
+      knockLoose(world, p, Math.cos(p.facing), Math.sin(p.facing), 7);
+      p.stats.tackles += 1;
+      world.teams[p.team].stats.tackles += 1;
+      world.emit('tackle', { player: p, won: true, slide: true });
+    }
+  }
+}

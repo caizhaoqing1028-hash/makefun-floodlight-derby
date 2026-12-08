@@ -1,0 +1,203 @@
+// A footballer built from simple solids in their club's kit, with the shirt number on the back,
+// and the poses that bring them to life: running stride, kick, tackle lunge, slide, keeper dive,
+// stumble and goal celebration.
+import * as THREE from 'three';
+
+const SKINS = ['#f2c9a8', '#d8a07a', '#a86c48', '#7b4a31', '#e6b48f', '#5a3725'];
+const HAIR = ['#1c1410', '#3b2414', '#6b4423', '#d9b36b', '#0d0d0d', '#8a3b1c'];
+
+function numberTexture(number, color, trim) {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 128, 128);
+  g.font = 'bold 96px "Arial Black", Arial, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 10;
+  g.strokeStyle = trim;
+  g.strokeText(String(number), 64, 70);
+  g.fillStyle = color;
+  g.fillText(String(number), 64, 70);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function limb(radius, length, material) {
+  const geo = new THREE.CapsuleGeometry(radius, length, 3, 8);
+  geo.translate(0, -length / 2 - radius * 0.5, 0);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+/** One player's model; the returned rig holds the joints the pose code moves. */
+export function buildPlayerModel(player, teamDef, random) {
+  const isKeeper = player.isKeeper;
+  const shirtColor = isKeeper ? teamDef.keeper : teamDef.shirt;
+  const shirt = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.55 });
+  const trim = new THREE.MeshStandardMaterial({ color: teamDef.shirtTrim, roughness: 0.5 });
+  const shorts = new THREE.MeshStandardMaterial({ color: isKeeper ? '#222222' : teamDef.shorts, roughness: 0.6 });
+  const socks = new THREE.MeshStandardMaterial({ color: isKeeper ? teamDef.keeper : teamDef.socks, roughness: 0.6 });
+  const skin = new THREE.MeshStandardMaterial({ color: random.pick(SKINS), roughness: 0.7 });
+  const hair = new THREE.MeshStandardMaterial({ color: random.pick(HAIR), roughness: 0.9 });
+  const boots = new THREE.MeshStandardMaterial({ color: random.pick(['#111111', '#f5f5f5', '#ff3355', '#33ff99', '#ffd000']), roughness: 0.4 });
+  const gloves = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6 });
+
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const hips = new THREE.Group();
+  hips.position.y = 0.98;
+  body.add(hips);
+
+  const pelvis = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.12, 3, 10), shorts);
+  pelvis.scale.set(1.2, 1, 0.85);
+  pelvis.castShadow = true;
+  hips.add(pelvis);
+
+  const torso = new THREE.Group();
+  torso.position.y = 0.12;
+  hips.add(torso);
+  const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.235, 0.36, 4, 12), shirt);
+  chest.scale.set(1.22, 1, 0.82);
+  chest.position.y = 0.3;
+  chest.castShadow = true;
+  torso.add(chest);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 6, 12), trim);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.6;
+  torso.add(collar);
+  const number = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: numberTexture(player.number, isKeeper ? '#111111' : teamDef.shirtTrim, isKeeper ? teamDef.keeper : '#111111'), transparent: true }));
+  number.position.set(0, 0.32, -0.2);
+  number.rotation.y = Math.PI;
+  torso.add(number);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.12, 8), skin);
+  neck.position.y = 0.66;
+  torso.add(neck);
+  const head = new THREE.Group();
+  head.position.y = 0.84;
+  torso.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), skin);
+  skull.scale.set(0.95, 1.08, 1);
+  skull.castShadow = true;
+  head.add(skull);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.158, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hair);
+  cap.position.y = 0.02;
+  cap.rotation.x = -0.25;
+  head.add(cap);
+
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(s * 0.33, 0.52, 0);
+    torso.add(shoulder);
+    const upper = limb(0.075, 0.26, shirt);
+    shoulder.add(upper);
+    const elbow = new THREE.Group();
+    elbow.position.y = -0.36;
+    shoulder.add(elbow);
+    const fore = limb(0.065, 0.24, isKeeper ? shirt : skin);
+    elbow.add(fore);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(isKeeper ? 0.085 : 0.06, 8, 6), isKeeper ? gloves : skin);
+    hand.position.y = -0.36;
+    elbow.add(hand);
+    arms.push({ shoulder, elbow, side: s });
+  }
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const hip = new THREE.Group();
+    hip.position.set(s * 0.13, -0.02, 0);
+    hips.add(hip);
+    const thigh = limb(0.095, 0.32, shorts);
+    hip.add(thigh);
+    const knee = new THREE.Group();
+    knee.position.y = -0.46;
+    hip.add(knee);
+    const shin = limb(0.08, 0.3, socks);
+    knee.add(shin);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.09, 0.27), boots);
+    boot.position.set(0, -0.47, 0.06);
+    boot.castShadow = true;
+    knee.add(boot);
+    legs.push({ hip, knee, side: s });
+  }
+  // The model is built facing +z; the game's facing angle is measured from +x.
+  root.userData.rig = { body, hips, torso, head, arms, legs };
+  return root;
+}
+
+/** Pose the model from the player's state (a pure function of the sim: same state, same pose). */
+export function posePlayer(model, p, time) {
+  const rig = model.userData.rig;
+  model.position.set(p.x, 0, p.z);
+  model.rotation.set(0, Math.PI / 2 - p.facing, 0);
+  const speed = Math.hypot(p.vx, p.vz);
+  const run = Math.min(1, speed / 7);
+  const phase = p.stride * Math.PI;
+  const swing = Math.sin(phase) * (0.25 + 0.6 * run);
+  rig.body.position.set(0, Math.abs(Math.cos(phase)) * 0.07 * run, 0);
+  rig.body.rotation.set(0.08 + run * (p.sprinting ? 0.22 : 0.12), 0, 0);
+  rig.torso.rotation.set(0, Math.sin(phase) * 0.18 * run, 0);
+  rig.head.rotation.set(0, 0, 0);
+  for (const leg of rig.legs) {
+    const s = leg.side;
+    leg.hip.rotation.set(-swing * s, 0, 0);
+    leg.knee.rotation.set(Math.max(0, Math.sin(phase + (s > 0 ? 0 : Math.PI)) * 1.1 * run + 0.08), 0, 0);
+  }
+  for (const arm of rig.arms) {
+    const s = arm.side;
+    arm.shoulder.rotation.set(swing * s * 0.9, 0, s * 0.12);
+    arm.elbow.rotation.set(-0.5 - run * 0.5, 0, 0);
+  }
+
+  if (p.kickAnim > 0) {
+    // Follow-through: the kicking leg snaps up in front, then drops back.
+    const q = 1 - p.kickAnim;
+    const leg = rig.legs[p.kickFoot > 0 ? 1 : 0];
+    leg.hip.rotation.x = -1.5 * Math.sin(Math.min(1, q * 1.3) * Math.PI);
+    leg.knee.rotation.x = 0.15 + q * 0.4;
+    rig.body.rotation.x = -0.15;
+    for (const arm of rig.arms) arm.shoulder.rotation.z = arm.side * 0.9;
+  }
+  if (p.state === 'lunge') {
+    rig.body.rotation.x = 0.45;
+    rig.legs[1].hip.rotation.x = -1.0;
+    rig.legs[1].knee.rotation.x = 0.1;
+  }
+  if (p.state === 'slide') {
+    rig.body.position.y = -0.62;
+    rig.body.rotation.x = -1.05;
+    rig.legs[0].hip.rotation.x = -1.4; rig.legs[0].knee.rotation.x = 0.1;
+    rig.legs[1].hip.rotation.x = -0.8; rig.legs[1].knee.rotation.x = 1.3;
+    for (const arm of rig.arms) { arm.shoulder.rotation.set(-0.4, 0, arm.side * 1.2); }
+  }
+  if (p.state === 'stumble') {
+    const k = Math.min(1, p.stateTime / 0.25);
+    rig.body.rotation.x = 0.5 * k;
+    rig.body.rotation.z = 0.35 * k;
+    for (const arm of rig.arms) arm.shoulder.rotation.z = arm.side * 1.4;
+  }
+  if (p.state === 'dive' && p.dive) {
+    const d = p.dive;
+    const k = Math.min(1, p.stateTime / d.duration);
+    const lateral = d.toZ - d.fromZ;
+    // The model faces the ball; the dive goes to its left or right side.
+    const fwdX = Math.cos(p.facing), fwdZ = Math.sin(p.facing);
+    const rightX = -fwdZ, rightZ = fwdX;
+    const sideSign = Math.sign(lateral * rightZ + (d.toX - d.fromX) * rightX) || 1;
+    const lift = Math.min(1.1, Math.max(0, d.height - 0.4));
+    const arc = Math.sin(Math.min(1, k) * Math.PI * 0.9);
+    rig.body.rotation.set(0, 0, sideSign * 1.35 * Math.min(1, k * 1.6));
+    rig.body.position.set(0, lift * arc * 0.8 + 0.2 * arc, 0);
+    for (const arm of rig.arms) { arm.shoulder.rotation.set(0, 0, arm.side * 2.9); arm.elbow.rotation.x = 0; }
+    rig.legs[0].hip.rotation.x = -0.3;
+    rig.legs[1].hip.rotation.x = 0.2;
+  }
+  if (p.celebrate > 0) {
+    const k = p.celebrate;
+    rig.body.position.y += Math.max(0, Math.sin(time * 9)) * 0.25 * (k > 1 ? 1 : k);
+    for (const arm of rig.arms) { arm.shoulder.rotation.set(-0.2, 0, arm.side * (2.6 + Math.sin(time * 9) * 0.2)); arm.elbow.rotation.x = -0.2; }
+  }
+}

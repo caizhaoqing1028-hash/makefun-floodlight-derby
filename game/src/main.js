@@ -1,0 +1,175 @@
+// Floodlight Derby — start-up and the game loop. The match simulates at a fixed 60 steps a
+// second; the 3D view and the broadcast graphics redraw every animation frame. ?shot=<scene>
+// instead plays a seeded match forward to a fixed moment for a repeatable screenshot.
+import { MATCH, STEP, PITCH } from './config.js';
+import { createWorld, stepWorld } from './world.js';
+import { createRenderer, buildMatchScene, renderMatch, reactToEvents, resizeView } from './scene-renderer.js';
+import { createInput, readIntent } from './input.js';
+import { buildHud, updateHud, bannerForEvents } from './hud.js';
+import { showTitle, showPause, showFullTime, LENGTHS } from './screens.js';
+import { CAMERA_MODES, CAMERA_LABELS } from './camera-director.js';
+import { createSound, unlockSound, setMuted, playWhistle, playKick, playPost, playNet, updateCrowdSound } from './sound-effects.js';
+import { buildShotScene } from './shot-scenes.js';
+import { showBanner } from './hud.js';
+
+const canvas = document.getElementById('stage');
+const hudRoot = document.getElementById('hud');
+const screens = document.getElementById('screens');
+const params = new URLSearchParams(location.search);
+const renderer = createRenderer(canvas);
+const input = createInput(canvas);
+const sound = createSound();
+const options = { team: 0, difficulty: 1, length: 1 };
+
+let world = null;
+let view = null;
+let hud = null;
+let paused = false;
+let acc = 0;
+let last = performance.now();
+let clock = 0;
+let lastIntent = null;
+let wasWoodwork = 0;
+
+function fit() {
+  if (!view) return;
+  resizeView(view, window.innerWidth, window.innerHeight);
+}
+window.addEventListener('resize', fit);
+
+function startMatch(world0) {
+  world = world0;
+  if (view) view.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  view = buildMatchScene(renderer, world);
+  hud = buildHud(hudRoot, world);
+  fit();
+  paused = false;
+  acc = 0;
+}
+
+function newMatch() {
+  MATCH.realSecondsPerHalf = LENGTHS[options.length].seconds;
+  const diff = ['easy', 'normal', 'hard'][options.difficulty];
+  const w = createWorld({ seed: (Math.random() * 1e9) | 0, humanTeam: 0, homeTeam: options.team, difficulty: diff });
+  startMatch(w);
+  screens.innerHTML = '';
+  playWhistle(sound, 1);
+}
+
+function soundForEvents(events) {
+  for (const e of events) {
+    if (e.type === 'pass') playKick(sound, e.lofted ? 0.6 : 0.3);
+    else if (e.type === 'shot') playKick(sound, 0.7 + e.power * 0.3);
+    else if (e.type === 'goal') { playNet(sound); setTimeout(() => playWhistle(sound, 1), 900); }
+    else if (e.type === 'setpiece' || e.type === 'kickoff') playWhistle(sound, 1);
+    else if (e.type === 'halftime') playWhistle(sound, 2);
+    else if (e.type === 'fulltime') playWhistle(sound, 3);
+  }
+  if (world.ball.hitWoodwork > 0.55 && wasWoodwork <= 0.55) playPost(sound);
+  wasWoodwork = world.ball.hitWoodwork;
+}
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  clock += dt;
+  if (world && view) {
+    {
+      const intent = readIntent(input, view.camera, STEP);
+      if (intent.pause && world.phase !== 'fulltime') togglePause();
+      if (intent.mute) setMuted(sound, !sound.muted);
+      if (intent.camera) {
+        const i = CAMERA_MODES.indexOf(view.director.mode);
+        view.director.mode = CAMERA_MODES[(i + 1) % CAMERA_MODES.length];
+        showBanner(hud, clock, CAMERA_LABELS[view.director.mode].toUpperCase(), 'Camera', '', 1.0);
+      }
+      lastIntent = intent;
+      if (!paused) {
+        acc += dt;
+        let first = true;
+        while (acc >= STEP) {
+          stepWorld(world, STEP, first ? intent : { ...intent, pass: false, loft: false, slide: false, tackle: false, press: false, switch: false, shootUp: false, tactic: null });
+          first = false;
+          acc -= STEP;
+          const events = world.events.splice(0);
+          reactToEvents(view, world, events);
+          bannerForEvents(hud, world, events, clock);
+          soundForEvents(events);
+          if (events.some((e) => e.type === 'fulltime')) {
+            setTimeout(() => showFullTime(screens, world, () => { screens.innerHTML = ''; newMatch(); }, () => menu()), 2200);
+          }
+        }
+      }
+    }
+    renderMatch(view, world, clock, dt, lastIntent);
+    updateHud(hud, world, clock);
+    const roar = view.goalFlash > 0 ? Math.min(1, view.goalFlash / 2) : 0;
+    updateCrowdSound(sound, Math.max(view.crowd.excite[0], view.crowd.excite[1]), roar);
+  }
+  requestAnimationFrame(frame);
+}
+
+function togglePause() {
+  paused = !paused;
+  if (paused) showPause(screens, () => togglePause(), () => { paused = false; menu(); });
+  else screens.innerHTML = '';
+}
+
+/** Title screen over a live computer-vs-computer match in the background. */
+function menu() {
+  MATCH.realSecondsPerHalf = 150;
+  const demo = createWorld({ seed: 7, humanTeam: 0 });
+  demo.autopilot = true;
+  startMatch(demo);
+  hudRoot.innerHTML = '';
+  hud = buildHud(hudRoot, demo);
+  hudRoot.style.visibility = 'hidden';
+  showTitle(screens, options, () => {
+    hudRoot.style.visibility = '';
+    newMatch();
+  });
+}
+
+window.addEventListener('pointerdown', () => unlockSound(sound));
+window.addEventListener('keydown', () => unlockSound(sound));
+
+/** A screenshot scene: build the moment, render it a few frames, then signal ready. */
+function startShot(name) {
+  const seed = Number(params.get('seed') || 1);
+  const scene = buildShotScene(name, seed, params);
+  startMatch(scene.world);
+  const cam = params.get('cam');
+  if (cam) view.director.mode = cam;
+  reactToEvents(view, world, scene.events);
+  bannerForEvents(hud, world, scene.events, 0);
+  let intent = null;
+  if (name === 'shot') {
+    const c = world.controlled;
+    const gx = world.teams[0].dir * PITCH.halfLength;
+    world.charge = Number(params.get('charge') || 0.78);
+    intent = { aim: { x: gx, z: c.z > 0 ? -2.6 : 2.6 } };
+    c.facing = Math.atan2(intent.aim.z - c.z, intent.aim.x - c.x);
+    if (params.get('mentality')) world.teams[0].tactic = Number(params.get('mentality'));
+    world.teams[0].pressCall = 0;
+    view.director.mode = cam || 'player';
+  }
+  const warm = Number(params.get('warm') || 40);
+  let t = 0;
+  for (let i = 0; i < warm; i++) {
+    t += STEP;
+    view.director.snap = true;
+    renderMatch(view, world, t, STEP, intent);
+  }
+  updateHud(hud, world, t);
+  if (name === 'fulltime') showFullTime(screens, world, () => {}, () => {});
+  document.body.classList.add('shot');
+  if (params.get('hint') === '0') hud.hint.style.display = 'none';
+  requestAnimationFrame(() => requestAnimationFrame(() => { window.__shotReady = true; }));
+}
+
+if (params.get('shot')) startShot(params.get('shot'));
+else {
+  menu();
+  if (params.get('autoplay')) { screens.innerHTML = ''; hudRoot.style.visibility = ''; newMatch(); }
+  requestAnimationFrame(frame);
+}
