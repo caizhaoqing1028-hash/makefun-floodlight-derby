@@ -1,12 +1,15 @@
 // The human side: which footballer you control (auto-switching to the ball carrier and the pass
 // receiver), moving them, charged shots aimed with the mouse, passes picked by the aim, lofted
 // through balls, tackles, slides, calling a press and changing the team's mentality.
-import { KICK, PITCH } from './config.js';
-import { attackGoalX, clamp } from './pitch-math.js';
-import { loftTo, passTo, rainbowFlick, roulette, shootAt, startSlide, tryTackle } from './ball-control.js';
+import { loftTo, passTo } from './passing.js';
+import { shootAt } from './shooting.js';
+import { rainbowFlick, roulette } from './skill-moves.js';
+import { startSlide, tryTackle } from './tackling.js';
 import { steerBy, steerTo } from './player-movement.js';
 import { nearestOpponent } from './carrier-decisions.js';
-import { interceptPoint } from './team-ai.js';
+import { interceptPoint } from './team-shape.js';
+import { KICK, PITCH } from './config.js';
+import { attackGoalX, clamp } from './pitch-math.js';
 
 function nearestTo(team, x, z, exclude) {
   let best = null, bd = Infinity;

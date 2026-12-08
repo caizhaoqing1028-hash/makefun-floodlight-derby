@@ -1,7 +1,7 @@
 // Finds seeds whose computer-vs-computer match holds a given moment, for the screenshot scenes:
 // goals by the home side scored with a bicycle kick, volley or diving header.
 //   node tools/find-moments.mjs [firstSeed] [count] [kind]
-import { createWorld, stepWorld } from '../game/src/world.js';
+import { createWorld, stepWorld } from '../game/src/match-engine.js';
 import { MATCH, STEP } from '../game/src/config.js';
 
 const first = Number(process.argv[2] || 1);

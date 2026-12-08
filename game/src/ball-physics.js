@@ -99,7 +99,7 @@ function catchInNet(ball) {
   }
 }
 
-/** Advance a free ball by dt. The owner's dribble moves a carried ball instead (see ball-control.js). */
+/** Advance a free ball by dt. The owner's dribble moves a carried ball instead (see ball-possession.js). */
 export function updateBall(ball, dt) {
   if (ball.kickLock > 0) ball.kickLock -= dt;
   if (ball.netHit) ball.netHit.age += dt;

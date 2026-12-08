@@ -1,14 +1,17 @@
 // The match world and its fixed-step update: who thinks first (the human, the team shapes, the
 // keepers, the ball carrier), then bodies move, the ball flies, touches resolve and the laws apply.
-import { FORMATION, MATCH, PITCH, SHIRT_NUMBERS, TEAMS } from './config.js';
-import { createBall, updateBall } from './ball-physics.js';
-import { createPlayer, separatePlayers, steerTo, updatePlayerMovement } from './player-movement.js';
-import { dribble, loftTo, passTo, resolveAerialBall, resolveLooseBall, resolveSlideContact } from './ball-control.js';
-import { runTeamShape, laneOpenness, progressOf } from './team-ai.js';
-import { runGoalkeeper } from './goalkeeper-ai.js';
-import { decideWithBall } from './carrier-decisions.js';
 import { applyMatchRules, setupKickoff } from './match-rules.js';
+import { runTeamShape, laneOpenness, progressOf } from './team-shape.js';
+import { loftTo, passTo } from './passing.js';
+import { resolveAerialBall } from './shooting.js';
+import { resolveSlideContact } from './tackling.js';
+import { decideWithBall } from './carrier-decisions.js';
 import { applyHumanControl } from './human-control.js';
+import { runGoalkeeper } from './goalkeeper-ai.js';
+import { dribble, resolveLooseBall } from './ball-possession.js';
+import { createPlayer, separatePlayers, steerTo, updatePlayerMovement } from './player-movement.js';
+import { createBall, updateBall } from './ball-physics.js';
+import { FORMATION, MATCH, PITCH, SHIRT_NUMBERS, TEAMS } from './config.js';
 import { createRandom } from './random.js';
 
 export const DIFFICULTY = {

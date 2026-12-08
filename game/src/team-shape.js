@@ -1,11 +1,13 @@
-// Off-the-ball intelligence for a whole side: holding the shape of the 2-3-1, sliding the block
-// with the ball, support runs into space when in possession, and when out of it pressing the
-// carrier, marking goal-side and chasing loose balls.
+// Team shape off the ball: holding the 2-3-1 and sliding the block with the ball and the chosen
+// mentality, support runs that open passing lanes (wingers and the No. 8 arriving late in the
+// box), marking goal-side, and sending the quickest player after a loose ball. Who presses the
+// carrier is pressing.js.
+import { pickPressers, closeDown } from './pressing.js';
+import { steerTo } from './player-movement.js';
+import { predictBall } from './ball-physics.js';
+import { hasLegsFor } from './stamina.js';
 import { FORMATION, PITCH, PLAYER, TACTICS } from './config.js';
 import { clamp, distanceToSegment, ownGoalX } from './pitch-math.js';
-import { predictBall } from './ball-physics.js';
-import { steerTo } from './player-movement.js';
-import { tryTackle, startSlide } from './ball-control.js';
 
 /** How far up the pitch (0 = own goal line, 68 = the far one) a point is for this team. */
 export const progressOf = (team, x) => (x - ownGoalX(team.dir)) * team.dir;
@@ -93,25 +95,13 @@ export function runTeamShape(world, team, dt, controlled) {
   const intendedMate = ball.intended && ball.intended.team === team.index ? ball.intended : null;
   const inPossession = (carrier && carrier.team === team.index) || !!intendedMate;
   const opponents = world.teams[1 - team.index];
-  const tactic = TACTICS[team.tactic];
   if (team.pressCall > 0) team.pressCall -= dt;
 
   let chaser = null;
   if (!carrier && !intendedMate) chaser = closestChaser(world, team);
 
   // Pressers: the outfielders nearest the ball when the other side has it.
-  const pressers = new Set();
-  if (carrier && carrier.team !== team.index && world.phase === 'play') {
-    const count = tactic.pressers + (team.pressCall > 0 ? 1 : 0);
-    const ranked = team.players.filter((p) => !p.isKeeper).sort((a, b) =>
-      Math.hypot(a.x - ball.x, a.z - ball.z) - Math.hypot(b.x - ball.x, b.z - ball.z));
-    for (const p of ranked) {
-      if (pressers.size >= count) break;
-      if (p === controlled) { pressers.add(p); continue; }
-      pressers.add(p);
-    }
-  }
-  team.pressers = pressers;
+  const pressers = pickPressers(world, team, controlled);
 
   const marked = new Set();
   for (const p of team.players) {
@@ -133,15 +123,7 @@ export function runTeamShape(world, team, dt, controlled) {
       continue;
     }
     if (pressers.has(p)) {
-      p.aiRole = 'press';
-      // Close down from the goal side, cutting the carrier off from the goal behind.
-      const gx = ownGoalX(team.dir);
-      const toGoalX = gx - carrier.x, toGoalZ = -carrier.z;
-      const len = Math.hypot(toGoalX, toGoalZ) || 1;
-      const d = Math.hypot(carrier.x - p.x, carrier.z - p.z);
-      const stand = d > 3 ? 1.1 : 0.5;
-      steerTo(p, carrier.x + (toGoalX / len) * stand + carrier.vx * 0.2, carrier.z + (toGoalZ / len) * stand + carrier.vz * 0.2, d > 4 && p.stamina > 25);
-      aiTackleChance(world, team, p, carrier, dt, d);
+      closeDown(world, team, p, carrier, dt);
       continue;
     }
     if (inPossession) {
@@ -151,7 +133,7 @@ export function runTeamShape(world, team, dt, controlled) {
       const tx = p.runX * 0.75 + spot.x * 0.25;
       const tz = p.runZ * 0.75 + spot.z * 0.25;
       const far = Math.hypot(tx - p.x, tz - p.z) > 9;
-      steerTo(p, tx, tz, far && p.stamina > 45);
+      steerTo(p, tx, tz, far && hasLegsFor(p, 45));
       continue;
     }
     // Out of possession: mark the most dangerous opponent near my zone, standing goal-side.
@@ -173,15 +155,6 @@ export function runTeamShape(world, team, dt, controlled) {
       steerTo(p, spot.x, spot.z, false);
     }
   }
-}
-
-/** Pressing players dive in when close: more often on the hard setting, rarely from behind. */
-function aiTackleChance(world, team, p, carrier, dt, d) {
-  if (d > 1.5 || p.tackleCooldown > 0) return;
-  const rate = team.isHuman && !world.autopilot ? 1.1 : world.difficulty.tackleRate;
-  if (!world.rng.chance(rate * dt)) return;
-  if (d > 1.2 && world.rng.chance(0.18)) startSlide(world, p, carrier.x - p.x, carrier.z - p.z);
-  else tryTackle(world, p);
 }
 
 /** How open a team-mate is: the gap to the nearest opponent, and to the pass line from the ball. */

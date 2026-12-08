@@ -1,11 +1,11 @@
 // The keeper: narrows the angle between ball and goal, reads shots off the ball's predicted path,
 // dives (and sometimes guesses wrong), claims loose balls in the box and restarts play.
-import { BALL, PITCH } from './config.js';
-import { clamp, ownGoalX, inOwnPenaltyArea } from './pitch-math.js';
 import { predictBall } from './ball-physics.js';
 import { faceToward, steerTo } from './player-movement.js';
-import { loftTo, passTo } from './ball-control.js';
-import { laneOpenness } from './team-ai.js';
+import { loftTo, passTo } from './passing.js';
+import { laneOpenness } from './team-shape.js';
+import { BALL, PITCH } from './config.js';
+import { clamp, ownGoalX, inOwnPenaltyArea } from './pitch-math.js';
 
 /** Stand on the line from goal centre to the ball, further out the closer the ball comes. */
 function guardPosition(world, team) {

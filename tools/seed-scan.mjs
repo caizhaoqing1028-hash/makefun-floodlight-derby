@@ -1,7 +1,7 @@
 // Lists, for a range of seeds, the story of each computer-vs-computer match (score at the cover
 // minute, every goal, the final score), to pick one match whose four screenshots tell one story.
 //   node tools/seed-scan.mjs [firstSeed] [count] [coverMinute]
-import { createWorld, stepWorld } from '../game/src/world.js';
+import { createWorld, stepWorld } from '../game/src/match-engine.js';
 import { MATCH, STEP } from '../game/src/config.js';
 import { matchMinute } from '../game/src/match-rules.js';
 

@@ -1,8 +1,8 @@
 // Floodlight Derby — start-up and the game loop. The match simulates at a fixed 60 steps a
 // second; the 3D view and the broadcast graphics redraw every animation frame. ?shot=<scene>
 // instead plays a seeded match forward to a fixed moment for a repeatable screenshot.
+import { createWorld, stepWorld } from './match-engine.js';
 import { MATCH, STEP, PITCH } from './config.js';
-import { createWorld, stepWorld } from './world.js';
 import { createRenderer, buildMatchScene, renderMatch, reactToEvents, resizeView } from './scene-renderer.js';
 import { createInput, readIntent } from './input.js';
 import { buildHud, updateHud, bannerForEvents } from './hud.js';

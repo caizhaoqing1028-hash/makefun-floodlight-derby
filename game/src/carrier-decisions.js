@@ -1,10 +1,13 @@
 // What a computer-run player does with the ball at their feet: weigh a shot against every pass
 // (forward progress, open lanes, free receivers) and against carrying it on, then act.
+import { loftTo, passTo } from './passing.js';
+import { shootAt } from './shooting.js';
+import { rainbowFlick, roulette } from './skill-moves.js';
+import { laneOpenness, progressOf } from './team-shape.js';
+import { steerTo } from './player-movement.js';
+import { hasLegsFor } from './stamina.js';
 import { PITCH } from './config.js';
 import { attackGoalX, clamp } from './pitch-math.js';
-import { laneOpenness, progressOf } from './team-ai.js';
-import { loftTo, passTo, rainbowFlick, roulette, shootAt } from './ball-control.js';
-import { steerTo } from './player-movement.js';
 
 /** Nearest opponent to a player, and how far. */
 export function nearestOpponent(world, p) {
@@ -132,6 +135,6 @@ export function decideWithBall(world, p, dt) {
     const w = (5 - pressure.distance) / 5;
     dx += (ax / al) * w * 0.9; dz += (az / al) * w * 1.2;
   }
-  const sprint = pressure.distance > 2.5 && p.stamina > 35 && progressOf(team, p.x) < 58;
+  const sprint = pressure.distance > 2.5 && hasLegsFor(p, 35) && progressOf(team, p.x) < 58;
   steerTo(p, p.x + dx * 6, clamp(p.z + dz * 6, -PITCH.halfWidth + 2, PITCH.halfWidth - 2), sprint);
 }

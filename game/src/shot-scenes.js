@@ -5,7 +5,7 @@
 //   shot    — your striker charging a shot on the edge of the box, aim line and power meter up
 //   fulltime — the final whistle and the result screen with the match statistics
 import { MATCH, PITCH, STEP } from './config.js';
-import { createWorld, stepWorld } from './world.js';
+import { createWorld, stepWorld } from './match-engine.js';
 import { matchMinute } from './match-rules.js';
 
 const LIMIT = 60 * 60 * 12;

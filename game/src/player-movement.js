@@ -1,5 +1,6 @@
-// How a footballer moves: acceleration toward a wanted velocity, sprinting that burns stamina,
-// tiredness that slows the legs, and the short special moves (tackle lunge, slide, stumble, dive).
+// How a footballer moves: acceleration toward a wanted velocity, sprinting (paid for in
+// stamina.js), and the short special moves (tackle lunge, slide, stumble, dive).
+import { canSprint, tiredPace, updateStamina } from './stamina.js';
 import { PITCH, PLAYER } from './config.js';
 import { angleDelta, clamp } from './pitch-math.js';
 
@@ -45,7 +46,7 @@ export const ACROBATICS = { bicycle: 1.15, volley: 0.5, header: 0.8 };
 
 /** Top speed right now: sprint or jog, slower with the ball, slower still when tired. */
 export function topSpeed(p, hasBall) {
-  const tired = p.stamina < PLAYER.tiredBelow ? 0.78 + 0.22 * (p.stamina / PLAYER.tiredBelow) : 1;
+  const tired = tiredPace(p);
   const base = p.sprinting ? PLAYER.sprintSpeed : PLAYER.jogSpeed;
   return base * tired * (hasBall ? PLAYER.dribbleSlow : 1) * (p.isKeeper ? 0.92 : 1);
 }
@@ -124,7 +125,7 @@ export function updatePlayerMovement(p, dt, hasBall) {
     wz = d > 0 ? (dz / d) * arrive : 0;
   }
   const moving = Math.hypot(wx, wz) > 0.3;
-  p.sprinting = p.wantSprint && moving && p.stamina > 4;
+  p.sprinting = p.wantSprint && moving && canSprint(p);
   const ax = wx - p.vx, az = wz - p.vz;
   const a = Math.hypot(ax, az);
   const maxA = PLAYER.accel * dt * (hasBall ? 0.85 : 1);
@@ -137,8 +138,7 @@ export function updatePlayerMovement(p, dt, hasBall) {
     p.facing += angleDelta(p.facing, target) * Math.min(1, PLAYER.turnRate * dt);
   }
   p.stride += speed * dt * 1.55;
-  if (p.sprinting) p.stamina = Math.max(0, p.stamina - PLAYER.sprintDrain * dt);
-  else p.stamina = Math.min(PLAYER.staminaMax, p.stamina + PLAYER.recoverRate * dt * (speed < 2 ? 1.6 : 1));
+  updateStamina(p, dt, speed);
   keepOnPitch(p);
 }
 

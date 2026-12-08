@@ -2,7 +2,7 @@
 // prints what happened: score, scorers, shots, passes, set pieces. Used to tune the AI and to
 // pick seeds for the screenshot scenes.
 //   node tools/sim-check.mjs [firstSeed] [count] [halfSeconds]
-import { createWorld, stepWorld } from '../game/src/world.js';
+import { createWorld, stepWorld } from '../game/src/match-engine.js';
 import { MATCH, STEP } from '../game/src/config.js';
 
 const first = Number(process.argv[2] || 1);

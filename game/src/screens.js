@@ -1,7 +1,7 @@
 // The screens around a match: the title menu (side, difficulty, match length), pause, and the
 // full-time result with the scorers, the match statistics and the player of the match.
 import { TEAMS } from './config.js';
-import { DIFFICULTY } from './world.js';
+import { DIFFICULTY } from './match-engine.js';
 
 export const LENGTHS = [
   { label: '3 min', seconds: 90 },

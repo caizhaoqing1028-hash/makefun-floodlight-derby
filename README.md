@@ -58,13 +58,16 @@ the game's own code.
 
 ## Layout
 
-- `game/src/` — the simulation (`world.js`, `ball-physics.js`, `ball-control.js`,
-  `player-movement.js`, `team-ai.js`, `carrier-decisions.js`, `goalkeeper-ai.js`,
-  `human-control.js`, `match-rules.js`), the 3D view (`scene-renderer.js`, `pitch-builder.js`,
-  `stadium-builder.js`, `crowd.js`, `player-model.js`, `ball-model.js`, `field-markers.js`,
-  `goal-effects.js`, `camera-director.js`, `crowd.js`, `terrace-flags.js`, `cheer-squad.js`,
-  `pitch-effects.js`, `model-library.js`), and the screens (`hud.js`, `screens.js`,
-  `sound-effects.js`, `input.js`, `shot-scenes.js`).
+- `game/src/` — the simulation: `match-engine.js` (the fixed-step match), `match-rules.js`
+  (kickoffs, set pieces, stoppage time, full time), `team-shape.js`, `pressing.js`,
+  `tackling.js`, `stamina.js`, `passing.js`, `shooting.js`, `skill-moves.js`,
+  `carrier-decisions.js` (the computer on the ball), `goalkeeper-ai.js`, `human-control.js`,
+  `ball-possession.js`, `ball-physics.js`, `player-movement.js`; the 3D view
+  (`scene-renderer.js`, `pitch-builder.js`, `stadium-builder.js`, `crowd.js`, `terrace-flags.js`,
+  `cheer-squad.js`, `player-model.js`, `ball-model.js`, `field-markers.js`, `pitch-effects.js`,
+  `goal-effects.js`, `camera-director.js`, `replay-director.js`, `model-library.js`); and the
+  screens (`hud.js`, `commentary.js`, `screens.js`, `sound-effects.js`, `input.js`,
+  `shot-scenes.js`).
 - `screenshots/` — taken by `node tools/take-shots.mjs` from the game's own `?shot=` scenes.
 - `main.ts` — the make.fun hand-in: copies `game/` and `screenshots/` and writes `dossier.json`.
 - `tools/sim-check.mjs` — plays whole computer-vs-computer matches in Node to tune the AI;

@@ -1,11 +1,12 @@
 // The laws of the match: the clock and its stoppage time, kick-offs, throw-ins, corners and goal
 // kicks when the ball leaves the pitch, goals and own goals, half time with ends switched, and the
 // final whistle.
+import { pitchXAt, progressOf } from './team-shape.js';
+import { takePossession } from './ball-possession.js';
+import { restAtKickoff } from './stamina.js';
+import { placeBall } from './ball-physics.js';
 import { BALL, FORMATION, MATCH, PITCH } from './config.js';
 import { clamp, ownGoalX } from './pitch-math.js';
-import { placeBall } from './ball-physics.js';
-import { pitchXAt, progressOf } from './team-ai.js';
-import { takePossession } from './ball-control.js';
 
 export function matchMinute(world) {
   return (world.half - 1) * MATCH.halfMinutes + (world.halfClock / MATCH.realSecondsPerHalf) * MATCH.halfMinutes;
@@ -39,7 +40,7 @@ export function setupKickoff(world, kickingTeam) {
       p.vx = 0; p.vz = 0;
       p.state = 'run'; p.stateTime = 0; p.dive = null;
       p.facing = team.dir > 0 ? 0 : Math.PI;
-      p.stamina = Math.min(100, p.stamina + 12);
+      restAtKickoff(p);
     }
   }
   const team = world.teams[kickingTeam];
