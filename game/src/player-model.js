@@ -244,7 +244,7 @@ function poseAcrobatic(rig, p) {
 }
 
 /** Pose the model from the player's state (a pure function of the sim: same state, same pose). */
-export function posePlayer(model, p, time) {
+export function posePlayer(model, p, time, holding = null) {
   const rig = model.userData.rig;
   model.position.set(p.x, 0, p.z);
   model.rotation.set(0, Math.PI / 2 - p.facing, 0);
@@ -325,6 +325,12 @@ export function posePlayer(model, p, time) {
     rig.legs[1].hip.rotation.x = 0.9 * k;
     rig.legs[1].knee.rotation.x = 1.8 * k;
     rig.body.rotation.x = 0.25;
+  }
+  if (holding === 'chest') {
+    for (const arm of rig.arms) { arm.shoulder.rotation.set(-1.15, 0, -arm.side * 0.35); arm.elbow.rotation.set(-1.2, 0, 0); }
+  } else if (holding === 'throw') {
+    for (const arm of rig.arms) { arm.shoulder.rotation.set(-2.95, 0, -arm.side * 0.25); arm.elbow.rotation.set(-0.5, 0, 0); }
+    rig.body.rotation.x = -0.12;
   }
   if (p.celebrate > 0) {
     const k = p.celebrate;

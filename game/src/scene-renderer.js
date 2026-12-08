@@ -2,6 +2,7 @@
 // copies the simulation (players, ball, nets, crowd, boards, markers) into the 3D scene.
 import * as THREE from 'three';
 import { PITCH } from './config.js';
+import { inOwnPenaltyArea } from './pitch-math.js';
 import { buildPitch, updateGoalNets } from './pitch-builder.js';
 import { buildStadium, updateBoards, buildBigScreen, updateBigScreen } from './stadium-builder.js';
 import { clockText } from './match-rules.js';
@@ -107,9 +108,34 @@ export function reactToEvents(view, world, events) {
   }
 }
 
+/**
+ * Whether the man on the ball has it in his hands, as drawn: a keeper in his own box hugs it to
+ * his chest, a throw-in is held above the head. (The simulation keeps the ball at his feet.)
+ */
+function ballInHands(world) {
+  const p = world.ball.owner;
+  if (!p) return null;
+  const sp = world.setPiece;
+  const restart = world.phase === 'setpiece' && sp && sp.taker === p ? sp.kind : null;
+  if (restart === 'throw') return 'throw';
+  if (p.isKeeper && restart !== 'goalkick' && inOwnPenaltyArea(world.teams[p.team].dir, p.x, p.z)) return 'chest';
+  return null;
+}
+
+function heldBall(ball, holding) {
+  const p = ball.owner;
+  const reach = holding === 'throw' ? 0.08 : 0.4;
+  return { ...ball, x: p.x + Math.cos(p.facing) * reach, z: p.z + Math.sin(p.facing) * reach, y: holding === 'throw' ? 2.6 : 1.3, vx: 0, vy: 0, vz: 0 };
+}
+
 export function renderMatch(view, world, time, dt, intent) {
-  for (let i = 0; i < world.players.length; i++) posePlayer(view.players[i], world.players[i], time);
-  updateBallModel(view.ball, world.ball, view.camera, dt);
+  const ball = world.ball;
+  const holding = ballInHands(world);
+  for (let i = 0; i < world.players.length; i++) {
+    const p = world.players[i];
+    posePlayer(view.players[i], p, time, ball.owner === p ? holding : null);
+  }
+  updateBallModel(view.ball, holding ? heldBall(ball, holding) : ball, view.camera, dt);
   updateGoalNets(view.pitch.goals, world.ball);
   updateFieldMarkers(view.markers, world, time, intent);
   updateGoalEffects(view.fx, dt);
@@ -121,7 +147,6 @@ export function renderMatch(view, world, time, dt, intent) {
     if (world.phase !== 'goal' && world.phase !== 'fulltime') view.crowdTarget[t] += (0.06 - view.crowdTarget[t]) * Math.min(1, dt * 0.8);
   }
   // A ripple of anticipation when the ball nears a goal.
-  const ball = world.ball;
   if (world.phase === 'play' && Math.abs(ball.x) > PITCH.halfLength - 16) {
     const attackers = world.teams.find((t) => Math.sign(ball.x) === t.dir);
     if (attackers) view.crowdTarget[attackers.index] = Math.max(view.crowdTarget[attackers.index], 0.22);
