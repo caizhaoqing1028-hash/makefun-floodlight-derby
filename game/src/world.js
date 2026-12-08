@@ -1,7 +1,6 @@
 // The match world and its fixed-step update: who thinks first (the human, the team shapes, the
 // keepers, the ball carrier), then bodies move, the ball flies, touches resolve and the laws apply.
 import { FORMATION, MATCH, PITCH, SHIRT_NUMBERS, TEAMS } from './config.js';
-import { createRandom } from './random.js';
 import { createBall, updateBall } from './ball-physics.js';
 import { createPlayer, separatePlayers, steerTo, updatePlayerMovement } from './player-movement.js';
 import { dribble, loftTo, passTo, resolveLooseBall, resolveSlideContact } from './ball-control.js';
@@ -10,6 +9,7 @@ import { runGoalkeeper } from './goalkeeper-ai.js';
 import { decideWithBall } from './carrier-decisions.js';
 import { applyMatchRules, setupKickoff } from './match-rules.js';
 import { applyHumanControl } from './human-control.js';
+import { createRandom } from './random.js';
 
 export const DIFFICULTY = {
   easy: { label: 'Sunday League', keeper: 0.9, tackleRate: 0.9, shootBias: -0.1 },

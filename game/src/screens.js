@@ -53,9 +53,11 @@ export function showPause(root, onResume, onQuit) {
 /** The best performer: goals, then assists by completed passes, saves and tackles. */
 export function playerOfTheMatch(world) {
   let best = null, bv = -1;
+  const [a, b] = world.teams;
+  const winner = a.score === b.score ? -1 : a.score > b.score ? 0 : 1;
   for (const p of world.players) {
     const s = p.stats;
-    const v = s.goals * 10 + s.passesDone * 0.5 + s.saves * 2.5 + s.tackles * 1.5 + s.shots * 0.6;
+    const v = s.goals * 10 + s.passesDone * 0.5 + s.saves * 2.5 + s.tackles * 1.0 + s.shots * 0.6 + (p.team === winner ? 12 : 0);
     if (v > bv) { bv = v; best = p; }
   }
   return best;

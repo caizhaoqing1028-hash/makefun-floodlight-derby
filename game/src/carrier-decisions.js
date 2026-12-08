@@ -30,7 +30,7 @@ export function shotValue(world, p) {
     const zAtO = p.z + (0 - p.z) * (ahead / Math.abs(gx - p.x));
     if (Math.abs(o.z - zAtO) < 1.3 && !o.isKeeper) blockers += 1;
   }
-  const value = 1.62 - d / 18 - angle * 0.45 - blockers * 0.2 + (d < 12 ? 0.3 : 0) + (p.role === 'ST' ? 0 : 0.12);
+  const value = 1.62 - d / 18 - angle * 0.45 - blockers * 0.2 + (d < 12 ? 0.3 : 0) + (d < 17 ? 0.15 : 0) + (p.role === 'ST' ? 0 : 0.14);
   return { value, d };
 }
 
@@ -73,8 +73,12 @@ export function decideWithBall(world, p, dt) {
       if (lane < 1.1) v -= 0.65;
       if (pressure.distance < 2.2) v += 0.15;
       if (mate.isKeeper) v -= 0.35;
+      // Near goal a shot beats one more square pass.
+      if (myProgress > 48) v -= 0.22;
       // Reward finding a late runner in the box.
-      if (progressOf(team, mate.x) > 53 && Math.abs(mate.z) < 10 && mate.role !== 'ST') v += 0.22;
+      if (progressOf(team, mate.x) > 51 && Math.abs(mate.z) < 11 && mate.role !== 'ST') v += 0.36;
+      // A striker with a defender on his back is a poor target; find the free man instead.
+      if (mate.role === 'ST' && space < 2.5) v -= 0.22;
       v += rng.next() * 0.12;
       if (v > best.value) best = { kind: 'pass', value: v, mate, lane };
     }
