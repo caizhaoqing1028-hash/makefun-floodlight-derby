@@ -3,7 +3,7 @@
 import { PITCH } from './config.js';
 import { attackGoalX, clamp } from './pitch-math.js';
 import { laneOpenness, progressOf } from './team-ai.js';
-import { loftTo, passTo, shootAt } from './ball-control.js';
+import { loftTo, passTo, rainbowFlick, roulette, shootAt } from './ball-control.js';
 import { steerTo } from './player-movement.js';
 
 /** Nearest opponent to a player, and how far. */
@@ -52,6 +52,14 @@ export function decideWithBall(world, p, dt) {
   const rng = world.rng;
   const pressure = nearestOpponent(world, p);
   p.decisionTimer -= dt;
+
+  // Beat the man in front with a trick: a roulette when he is on top of us, a flick over him
+  // when he is a step away.
+  if (pressure.player && !(p.skillCooldown > 0)) {
+    const ahead = Math.cos(Math.atan2(pressure.player.z - p.z, pressure.player.x - p.x) - p.facing);
+    if (ahead > 0.3 && pressure.distance < 1.6 && rng.chance(dt * 0.45) && roulette(world, p)) return;
+    if (ahead > 0.6 && pressure.distance > 1.7 && pressure.distance < 3.2 && rng.chance(dt * 0.5) && rainbowFlick(world, p)) return;
+  }
 
   if (p.decisionTimer <= 0) {
     p.decisionTimer = rng.range(0.22, 0.48);

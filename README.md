@@ -15,6 +15,10 @@ original game with its own clubs, kits, players, stadium and synthesised sound.
   lights up; right-click plays a pass weighted to arrive at their feet, Space drops a lofted
   through ball into the space ahead of a runner. Hold left-click to charge a shot: power adds pace
   and lift, the mouse picks the corner, and tired legs or a marker in your face spread it.
+- **Skills and acrobatics**: Q spins a roulette past a challenge (no tackle can catch it), F flicks
+  a rainbow over the man in front, Shift on a shot curls a finesse effort round the keeper, and a
+  ball dropping out of the air is met first time: a volley, a diving header, or with your back to
+  goal a bicycle kick. Computer players do all of it too, and defenders head crosses clear.
 - **Stamina**: sprinting drains it and a tired player is slower and less accurate; the arc around
   your player shows what is left.
 - **Pressing and mentality**: 1-3 set Deep Block, Balanced or High Press (how high the block sits
@@ -33,11 +37,12 @@ original game with its own clubs, kits, players, stadium and synthesised sound.
 | --- | --- |
 | WASD / arrows | move (Shift sprints) |
 | Mouse | aim |
-| Hold left click / J | charge and release a shot |
+| Hold left click / J | charge and release a shot (hold Shift too for a finesse curler); on a ball in the air: volley, header or bicycle kick |
 | Right click / K | pass to the highlighted team-mate (without the ball: call a press) |
 | Space / L | lofted through ball (without the ball: slide tackle) |
 | Left click (no ball) | tackle |
-| E / Q | switch player |
+| Q · F | roulette spin · rainbow flick |
+| E | switch player |
 | 1, 2, 3 | Deep Block, Balanced, High Press |
 | C · P · M | camera · pause · mute |
 

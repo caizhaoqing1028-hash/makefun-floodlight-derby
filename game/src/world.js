@@ -3,7 +3,7 @@
 import { FORMATION, MATCH, PITCH, SHIRT_NUMBERS, TEAMS } from './config.js';
 import { createBall, updateBall } from './ball-physics.js';
 import { createPlayer, separatePlayers, steerTo, updatePlayerMovement } from './player-movement.js';
-import { dribble, loftTo, passTo, resolveLooseBall, resolveSlideContact } from './ball-control.js';
+import { dribble, loftTo, passTo, resolveAerialBall, resolveLooseBall, resolveSlideContact } from './ball-control.js';
 import { runTeamShape, laneOpenness, progressOf } from './team-ai.js';
 import { runGoalkeeper } from './goalkeeper-ai.js';
 import { decideWithBall } from './carrier-decisions.js';
@@ -12,9 +12,9 @@ import { applyHumanControl } from './human-control.js';
 import { createRandom } from './random.js';
 
 export const DIFFICULTY = {
-  easy: { label: 'Sunday League', keeper: 0.9, tackleRate: 0.9, shootBias: -0.1 },
-  normal: { label: 'Pro', keeper: 1.08, tackleRate: 1.5, shootBias: 0 },
-  hard: { label: 'Legend', keeper: 1.15, tackleRate: 2.4, shootBias: 0.05 },
+  easy: { label: 'Sunday League', keeper: 0.96, tackleRate: 0.9, shootBias: -0.1 },
+  normal: { label: 'Pro', keeper: 1.16, tackleRate: 1.5, shootBias: 0 },
+  hard: { label: 'Legend', keeper: 1.24, tackleRate: 2.4, shootBias: 0.05 },
 };
 
 function createTeam(index, def, dir, isHuman) {
@@ -166,6 +166,7 @@ export function stepWorld(world, dt, intent) {
   dribble(world, dt);
   updateBall(ball, dt);
   if (world.phase === 'play') {
+    resolveAerialBall(world);
     resolveLooseBall(world);
     resolveSlideContact(world);
   }

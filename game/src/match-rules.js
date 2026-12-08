@@ -168,6 +168,9 @@ function scoreGoal(world, attacking, defending) {
   }
   const assist = world.pendingAssist && world.pendingAssist.team === attacking.index && world.pendingAssist !== scorer ? world.pendingAssist : null;
   record.assist = assist ? assist.name : null;
+  // How it went in: a bicycle kick, a volley, a diving header, a curler, or a plain strike.
+  const shot = world.lastShot;
+  record.kind = shot && !ownGoal && shot.player === scorer && world.time - shot.at < 3 ? shot.kind : null;
   world.concededLast = defending.index;
   setPhase(world, 'goal');
   world.emit('goal', { team: attacking.index, scorer, ownGoal, record });

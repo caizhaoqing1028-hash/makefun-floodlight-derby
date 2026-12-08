@@ -12,10 +12,11 @@ export const LENGTHS = [
 const KEYS = [
   ['WASD / Arrows', 'move — Shift to sprint (watch your stamina)'],
   ['Mouse', 'aim passes and shots'],
-  ['Hold Left Click', 'charge a shot — release to strike (power lifts it)'],
+  ['Hold Left Click', 'charge a shot — release to strike (power lifts it); with Shift: a finesse curler'],
   ['Right Click', 'pass to the highlighted team-mate'],
   ['Space', 'lofted through ball · without the ball: slide tackle'],
   ['Left Click (no ball)', 'tackle · Right Click: call a press'],
+  ['Q · F', 'roulette spin · rainbow flick over a defender'],
   ['E', 'switch player · 1-3 mentality · C camera · P pause'],
 ];
 
@@ -82,7 +83,8 @@ export function matchStats(world) {
 
 export function showFullTime(root, world, onRematch, onMenu) {
   const [a, b] = world.teams;
-  const goalsOf = (i) => world.goals.filter((g) => g.team === i).map((g) => `⚽ ${g.name}${g.ownGoal ? ' (OG)' : ''} ${g.minute}'`).join('<br>');
+  const how = { bicycle: 'bicycle kick', volley: 'volley', header: 'diving header', finesse: 'curler' };
+  const goalsOf = (i) => world.goals.filter((g) => g.team === i).map((g) => `⚽ ${g.name}${g.ownGoal ? ' (OG)' : ''} ${g.minute}'${how[g.kind] ? ` <i style="color:#7dfcff">${how[g.kind]}</i>` : ''}`).join('<br>');
   const stats = matchStats(world).map(([name, va, vb, na, nb]) => {
     const x = na ?? va, y = nb ?? vb;
     const total = (x + y) || 1;
@@ -100,7 +102,7 @@ export function showFullTime(root, world, onRematch, onMenu) {
     <div style="text-align:center;color:#9fb3d9;letter-spacing:3px;font-weight:800;margin-bottom:8px">${winner}</div>
     <div class="goals"><div>${goalsOf(0)}</div><div>${goalsOf(1)}</div></div>
     ${stats}
-    <div class="motm">PLAYER OF THE MATCH · <b>${motm.name.toUpperCase()}</b> (${world.teams[motm.team].def.display}) — ${motm.stats.goals} goals, ${motm.stats.passesDone} passes, ${motm.stats.tackles} tackles${motm.isKeeper ? `, ${motm.stats.saves} saves` : ''}</div>
+    <div class="motm">PLAYER OF THE MATCH · <b>${motm.name.toUpperCase()}</b> (${world.teams[motm.team].def.display}) — ${motm.isKeeper ? `${motm.stats.saves} saves` : `${motm.stats.goals} goals, ${motm.stats.shots} shots, ${motm.stats.passesDone} passes completed`}</div>
     <div class="row" style="justify-content:center"><button class="btn primary" data-re>REMATCH</button><button class="btn primary" style="background:rgba(255,255,255,0.12);color:#fff" data-menu>MAIN MENU</button></div>
   </div></div>`;
   root.querySelector('[data-re]').addEventListener('click', onRematch);

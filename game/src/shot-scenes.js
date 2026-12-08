@@ -6,6 +6,7 @@
 //   fulltime — the final whistle and the result screen with the match statistics
 import { MATCH, PITCH, STEP } from './config.js';
 import { createWorld, stepWorld } from './world.js';
+import { matchMinute } from './match-rules.js';
 
 const LIMIT = 60 * 60 * 12;
 
@@ -41,6 +42,12 @@ export function buildShotScene(name, seed, params) {
     runUntil(world, (w) => (w.half - 1) * 45 + (w.halfClock / MATCH.realSecondsPerHalf) * 45 >= at && w.phase === 'play', keepTail);
     // Then wait for a moment with the ball moving between players in midfield or attack.
     runUntil(world, (w) => w.phase === 'play' && w.ball.owner && Math.abs(w.ball.x) < PITCH.halfLength - 8 && w.ball.owner.team === Number(params.get('team') || 0) && !w.ball.owner.isKeeper, keepTail);
+    if (params.get('moment') === 'acrobatic') {
+      // Hold the frame on a bicycle kick, volley or diving header in flight.
+      const want = params.get('kind');
+      runUntil(world, (w) => w.events.some((e) => e.type === 'acrobatic' && (!want || e.kind === want)), keepTail);
+      events.push(...tail.filter((e) => e.type === 'acrobatic').slice(-1));
+    }
     if (params.get('moment') === 'shot') {
       // Hold the frame just after one of our players strikes a shot: ball in flight, keeper set.
       const team = Number(params.get('team') || 0);
@@ -55,15 +62,18 @@ export function buildShotScene(name, seed, params) {
     const which = Number(params.get('nth') || 1);
     let count = 0;
     const team = Number(params.get('team') || 0);
+    // kind=bicycle (or volley, header, finesse) picks only goals scored that way.
+    const kind = params.get('kind');
     runUntil(world, (w) => {
-      if (w.events.some((e) => e.type === 'goal' && e.team === team)) count += 1;
+      if (w.events.some((e) => e.type === 'goal' && e.team === team && (!kind || e.record.kind === kind))) count += 1;
       return count >= which;
     }, keepTail);
     events.push(...tail.filter((e) => e.type === 'goal'));
     const after = Number(params.get('after') || 30);
     for (let i = 0; i < after; i++) { stepWorld(world, STEP, null); world.events.length = 0; }
   } else if (name === 'shot') {
-    runUntil(world, (w) => w.half === 2 && w.halfClock > 20 && w.phase === 'play', keepTail);
+    const from = minute || 50;
+    runUntil(world, (w) => w.half === 2 && matchMinute(w) >= from && w.phase === 'play', keepTail);
     // Find a moment our side has the ball within shooting range.
     runUntil(world, (w) => {
       const o = w.ball.owner;

@@ -4,7 +4,9 @@
 //   Left click (hold) / J: shoot, charge for power · Right click / K: pass to the highlighted mate
 //   Space / L: lofted through ball (with the ball) or slide tackle (without)
 //   Left click / J without the ball: tackle · Right click / K without: call a press
-//   E / Q: switch player · 1-3: mentality · C: camera · P / Esc: pause · M: mute
+//   Q: roulette spin · F: rainbow flick · E: switch player · 1-3: mentality · C: camera
+//   P / Esc: pause · M: mute · a ball dropping in the air is volleyed, headed or bicycle-kicked
+//   when the shoot button is down
 import { groundPointUnderMouse } from './camera-director.js';
 
 export function createInput(canvas) {
@@ -82,7 +84,9 @@ export function readIntent(input, camera, dt) {
     slide: spacePressed,
     tackle: leftClick || jPressed,
     press: rightClick || kPressed,
-    switch: take('KeyE') || take('KeyQ'),
+    switch: take('KeyE'),
+    skill: take('KeyQ'),
+    flick: take('KeyF'),
     tactic,
     idle: input.idle,
     camera: take('KeyC'),

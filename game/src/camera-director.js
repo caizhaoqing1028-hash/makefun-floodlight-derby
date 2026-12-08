@@ -27,6 +27,22 @@ function framing(dir, world, time) {
   const lead = 0.35;
   const bx = ball.x + ball.vx * lead, bz = ball.z + ball.vz * lead;
   if (dir.override) return dir.override(world, time);
+  if (world.phase === 'goal' && dir.goalView === 'action' && world.lastShot) {
+    // Action cam: side-on to the line from the scorer to the goal, both in frame.
+    const s = world.lastShot.player;
+    const gx = Math.sign(ball.x || 1) * PITCH.halfLength;
+    const vx = gx - s.x, vz = -s.z;
+    const len = Math.hypot(vx, vz) || 1;
+    let nx = -vz / len, nz = vx / len;
+    if (nz < 0) { nx = -nx; nz = -nz; }
+    const dist = len * 0.75 + (dir.actionDistance || 5.5);
+    const mx = s.x + vx * 0.45, mz = s.z + vz * 0.45;
+    return {
+      eye: new THREE.Vector3(mx + nx * dist - (vx / len) * 2.5, dir.actionHeight || 2.6, mz + nz * dist - (vz / len) * 2.5),
+      focus: new THREE.Vector3(mx, 1.3, mz),
+      fov: 50,
+    };
+  }
   if (world.phase === 'goal') {
     // Goal cam: in front of the goal and to one side, looking into the bulging net.
     const side = Math.sign(ball.x) || 1;

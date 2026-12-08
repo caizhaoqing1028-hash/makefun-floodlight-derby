@@ -3,7 +3,7 @@
 // through balls, tackles, slides, calling a press and changing the team's mentality.
 import { KICK, PITCH } from './config.js';
 import { attackGoalX, clamp } from './pitch-math.js';
-import { loftTo, passTo, shootAt, startSlide, tryTackle } from './ball-control.js';
+import { loftTo, passTo, rainbowFlick, roulette, shootAt, startSlide, tryTackle } from './ball-control.js';
 import { steerBy, steerTo } from './player-movement.js';
 import { nearestOpponent } from './carrier-decisions.js';
 import { interceptPoint } from './team-ai.js';
@@ -80,11 +80,15 @@ export function applyHumanControl(world, intent, dt) {
     steerTo(p, ip.x, ip.z, Math.hypot(ip.x - p.x, ip.z - p.z) > 3);
   } else if (!setPieceTaker) steerBy(p, intent.moveX, intent.moveZ, intent.sprint);
 
+  // A ball dropping out of the air is met first time when the shoot button is down.
+  world.humanWantsShot = !!(intent.shootDown || intent.shootUp || intent.tackle);
   const aimX = intent.aim ? intent.aim.x : p.x + Math.cos(p.facing) * 10;
   const aimZ = intent.aim ? intent.aim.z : p.z + Math.sin(p.facing) * 10;
   const hasBall = ball.owner === p;
 
   if (hasBall) {
+    if (intent.skill && roulette(world, p)) return;
+    if (intent.flick && rainbowFlick(world, p)) return;
     if (intent.shootDown) world.charge = Math.min(1, (world.charge || 0) + dt / KICK.chargeTime);
     if (intent.shootUp && world.charge > 0) {
       const power = Math.max(0.15, world.charge);
@@ -101,7 +105,9 @@ export function applyHumanControl(world, intent, dt) {
         }
         z = clamp(z, -PITCH.goalWidth / 2 + 0.35, PITCH.goalWidth / 2 - 0.35);
         const pressure = nearestOpponent(world, p).distance < 2 ? 0.5 : 0.1;
-        shootAt(world, p, z, 0.35 + power * 1.55, power, pressure);
+        // Shift held at the release: a finesse curler, placed rather than blasted.
+        const finesse = !!intent.sprint;
+        shootAt(world, p, z, (finesse ? 0.6 : 0.35) + power * (finesse ? 1.0 : 1.55), power, pressure, finesse);
       } else {
         loftTo(world, p, aimX, aimZ, passTargetFor(world, p, aimX, aimZ));
       }

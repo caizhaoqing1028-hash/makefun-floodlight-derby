@@ -54,6 +54,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #070a14; fon
 .banner .small { margin-top: 4px; font-size: 22px; font-weight: 800; background: rgba(9,13,28,0.75); display: inline-block; padding: 6px 18px; border-radius: 8px; }
 .banner.goal .big { font-size: 150px; color: #ffd23f; letter-spacing: 8px; -webkit-text-stroke: 4px #0c1226; text-shadow: 0 10px 0 #0c1226, 0 0 60px rgba(255,180,40,0.75); animation: pop 0.5s cubic-bezier(.2,1.6,.4,1); }
 .banner.goal .small { font-size: 28px; }
+.banner.skill { top: 22%; }
+.banner.skill .big { font-size: 46px; color: #7dfcff; -webkit-text-stroke: 2px #0c1226; animation: pop 0.35s cubic-bezier(.2,1.6,.4,1); }
 @keyframes pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 /* Menu and result screens */

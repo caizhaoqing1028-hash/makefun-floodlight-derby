@@ -83,7 +83,8 @@ function adaptQuality(dt) {
   if (quality.samples < 150) return;
   const average = quality.total / quality.samples;
   quality.samples = 0; quality.total = 0;
-  if (average < 1 / 45) return;
+  // Below about 28 frames a second (a display locked to 30 Hz stays above this) step down.
+  if (average < 1 / 28) return;
   quality.level += 1;
   if (quality.level === 1) renderer.setPixelRatio(1);
   if (quality.level === 2) {
@@ -114,7 +115,7 @@ function frame(now) {
         acc += dt;
         let first = true;
         while (acc >= STEP) {
-          stepWorld(world, STEP, first ? intent : { ...intent, pass: false, loft: false, slide: false, tackle: false, press: false, switch: false, shootUp: false, tactic: null });
+          stepWorld(world, STEP, first ? intent : { ...intent, pass: false, loft: false, slide: false, tackle: false, press: false, switch: false, skill: false, flick: false, shootUp: false, tactic: null });
           first = false;
           acc -= STEP;
           const events = world.events.splice(0);
@@ -170,6 +171,9 @@ function startShot(name) {
   const cam = params.get('cam');
   if (cam) view.director.mode = cam;
   view.director.holdCentre = params.get('centre') === '1';
+  view.director.goalView = params.get('goalview') || 'goal';
+  view.director.actionDistance = Number(params.get('adist') || 5.5);
+  view.director.actionHeight = Number(params.get('aheight') || 2.6);
   if (params.get('eye')) {
     // A fixed camera for a composed shot: eye and look-at points, and a field of view.
     const [ex, ey, ez] = params.get('eye').split(',').map(Number);

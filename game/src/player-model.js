@@ -177,6 +177,49 @@ export function buildPlayerModel(player, teamDef, random, options = {}) {
   return root;
 }
 
+const HIP = 0.98;
+
+/** Turn the body about the hips (not the feet) by `angle` round x, lifted by `lift`. */
+function tiltAboutHips(rig, angle, lift) {
+  rig.body.rotation.set(angle, 0, 0);
+  rig.body.position.set(0, HIP - HIP * Math.cos(angle) + lift, -HIP * Math.sin(angle));
+}
+
+/** Bicycle kick, volley and diving header: the shapes of a footballer in the air. */
+function poseAcrobatic(rig, p) {
+  const t = p.stateTime;
+  if (p.state === 'bicycle') {
+    // Up, over onto the back, scissor the legs overhead, then land on the shoulders.
+    const k = Math.min(1, t / 0.45);
+    const lift = Math.sin(Math.min(1, t / 0.9) * Math.PI) * 1.0;
+    tiltAboutHips(rig, -2.5 * k, lift);
+    const scissor = Math.min(1, t / 0.3);
+    rig.legs[1].hip.rotation.set(-2.4 * scissor, 0, 0);
+    rig.legs[1].knee.rotation.set(0.15, 0, 0);
+    rig.legs[0].hip.rotation.set(-0.6 - 0.8 * (1 - scissor), 0, 0);
+    rig.legs[0].knee.rotation.set(0.9, 0, 0);
+    for (const arm of rig.arms) { arm.shoulder.rotation.set(0.4, 0, arm.side * 1.5); arm.elbow.rotation.set(-0.3, 0, 0); }
+    return;
+  }
+  if (p.state === 'volley') {
+    // Lean back, the striking leg swept through at hip height.
+    const k = Math.sin(Math.min(1, t / 0.4) * Math.PI);
+    tiltAboutHips(rig, -0.45 * k, 0.18 * k);
+    rig.body.rotation.z = 0.5 * k;
+    rig.legs[1].hip.rotation.set(-1.7 * k, 0, -0.6 * k);
+    rig.legs[1].knee.rotation.set(0.2, 0, 0);
+    for (const arm of rig.arms) arm.shoulder.rotation.set(0, 0, arm.side * 1.3);
+    return;
+  }
+  // Diving header: launched forward flat out, arms back, then down onto the grass.
+  const k = Math.min(1, t / 0.25);
+  const lift = Math.sin(Math.min(1, t / 0.6) * Math.PI) * 0.55;
+  tiltAboutHips(rig, 1.45 * k, lift - 0.25 * k);
+  rig.legs[0].hip.rotation.set(0.3, 0, 0);
+  rig.legs[1].hip.rotation.set(0.2, 0, 0);
+  for (const arm of rig.arms) { arm.shoulder.rotation.set(0.6, 0, arm.side * 0.4); arm.elbow.rotation.set(-0.2, 0, 0); }
+}
+
 /** Pose the model from the player's state (a pure function of the sim: same state, same pose). */
 export function posePlayer(model, p, time) {
   const rig = model.userData.rig;
@@ -243,6 +286,22 @@ export function posePlayer(model, p, time) {
     for (const arm of rig.arms) { arm.shoulder.rotation.set(0, 0, arm.side * 2.9); arm.elbow.rotation.x = 0; }
     rig.legs[0].hip.rotation.x = -0.3;
     rig.legs[1].hip.rotation.x = 0.2;
+  }
+  if (p.state === 'bicycle' || p.state === 'volley' || p.state === 'header') poseAcrobatic(rig, p);
+  if (p.state === 'roulette') {
+    // A full turn on the ball, sole dragging it round.
+    const k = Math.min(1, p.stateTime / 0.5);
+    model.rotation.y += k * Math.PI * 2;
+    rig.legs[1].hip.rotation.x = -0.5;
+    rig.body.rotation.x = 0.15;
+    for (const arm of rig.arms) arm.shoulder.rotation.z = arm.side * 0.9;
+  }
+  if (p.state === 'flick') {
+    // Heel flick: the trailing leg kicks up behind to lift the ball over.
+    const k = Math.sin(Math.min(1, p.stateTime / 0.3) * Math.PI);
+    rig.legs[1].hip.rotation.x = 0.9 * k;
+    rig.legs[1].knee.rotation.x = 1.8 * k;
+    rig.body.rotation.x = 0.25;
   }
   if (p.celebrate > 0) {
     const k = p.celebrate;

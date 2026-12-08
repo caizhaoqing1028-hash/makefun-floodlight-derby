@@ -40,6 +40,9 @@ export function createPlayer(teamIndex, slotIndex, slot, name, number) {
 
 export const playerSpeed = (p) => Math.hypot(p.vx, p.vz);
 
+/** How long each acrobatic move keeps a player off his feet, in seconds. */
+export const ACROBATICS = { bicycle: 1.15, volley: 0.5, header: 0.8 };
+
 /** Top speed right now: sprint or jog, slower with the ball, slower still when tired. */
 export function topSpeed(p, hasBall) {
   const tired = p.stamina < PLAYER.tiredBelow ? 0.78 + 0.22 * (p.stamina / PLAYER.tiredBelow) : 1;
@@ -66,6 +69,21 @@ export function updatePlayerMovement(p, dt, hasBall) {
   if (p.tackleCooldown > 0) p.tackleCooldown -= dt;
   if (p.kickAnim > 0) p.kickAnim = Math.max(0, p.kickAnim - dt * 3.2);
   if (p.celebrate > 0) p.celebrate -= dt;
+  if (p.skillCooldown > 0) p.skillCooldown -= dt;
+
+  // Acrobatics: the body is committed in the air, then back on its feet.
+  const airborne = ACROBATICS[p.state];
+  if (airborne) {
+    p.vx *= 1 - 3 * dt; p.vz *= 1 - 3 * dt;
+    p.x += p.vx * dt; p.z += p.vz * dt;
+    if (p.stateTime > airborne) { p.state = 'run'; p.stateTime = 0; }
+    keepOnPitch(p);
+    return;
+  }
+  // Skill moves keep the player running; they only last a moment.
+  if ((p.state === 'roulette' && p.stateTime > 0.5) || (p.state === 'flick' && p.stateTime > 0.3)) {
+    p.state = 'run'; p.stateTime = 0;
+  }
 
   if (p.state === 'slide' || p.state === 'lunge') {
     const decay = p.state === 'slide' ? 2.6 : 5;

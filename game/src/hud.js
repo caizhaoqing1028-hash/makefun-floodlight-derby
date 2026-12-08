@@ -4,6 +4,7 @@
 import { PITCH, TACTICS } from './config.js';
 import { clockText } from './match-rules.js';
 
+const FINISH_NAMES = { bicycle: 'BICYCLE KICK', volley: 'VOLLEY', header: 'DIVING HEADER', finesse: 'CURLER' };
 const ROLE_NAMES = { GK: 'GOALKEEPER', LB: 'LEFT BACK', RB: 'RIGHT BACK', LM: 'LEFT MIDFIELD', CM: 'CENTRE MIDFIELD', RM: 'RIGHT MIDFIELD', ST: 'STRIKER' };
 
 export function buildHud(root, world) {
@@ -29,7 +30,7 @@ export function buildHud(root, world) {
       <div class="meter"><label><span>SHOT POWER</span><span class="pw-v">HOLD CLICK</span></label><div class="bar"><div class="fill pw" style="width:0%;background:linear-gradient(90deg,#ffd23f,#ff5a1f)"></div></div></div>
     </div>
     <div class="radar"><canvas width="228" height="148"></canvas></div>
-    <div class="controls-hint"><b>WASD</b> move · <b>SHIFT</b> sprint · <b>HOLD L-CLICK</b> shoot · <b>R-CLICK</b> pass · <b>SPACE</b> through ball / slide · <b>E</b> switch · <b>1-3</b> tactics · <b>C</b> camera</div>
+    <div class="controls-hint"><b>WASD</b> move · <b>SHIFT</b> sprint · <b>HOLD L-CLICK</b> shoot (+SHIFT curl) · <b>R-CLICK</b> pass · <b>SPACE</b> through ball / slide · <b>Q F</b> skills · <b>E</b> switch · <b>1-3</b> tactics · <b>C</b> camera</div>
     <div class="banner"></div>
     <div class="restart-hint"></div>`;
   const q = (s) => root.querySelector(s);
@@ -143,7 +144,12 @@ export function bannerForEvents(hud, world, events, time) {
       const r = e.record;
       const who = r.ownGoal ? `${r.name} (own goal)` : r.name;
       const assist = r.assist && !r.ownGoal ? ` · assist ${r.assist}` : '';
-      showBanner(hud, time, 'GOAL!', `${who} ${r.minute}'${assist}`, 'goal', 3.8);
+      const how = FINISH_NAMES[r.kind] ? `${FINISH_NAMES[r.kind]}! ` : '';
+      showBanner(hud, time, 'GOAL!', `${how}${who} ${r.minute}'${assist}`, 'goal', 3.8);
+    } else if (e.type === 'acrobatic') {
+      showBanner(hud, time, `${FINISH_NAMES[e.kind]}!`, e.player.name, 'skill', 1.2);
+    } else if (e.type === 'skill' && hud.bannerUntil < time) {
+      showBanner(hud, time, e.kind === 'roulette' ? 'ROULETTE!' : 'RAINBOW FLICK!', e.player.name, 'skill', 1.0);
     } else if (e.type === 'save' && hud.bannerUntil < time) {
       showBanner(hud, time, 'SAVE!', `${e.player.name} ${e.parried ? 'tips it away' : 'holds on'}`, '', 1.6);
     } else if (e.type === 'setpiece') {
