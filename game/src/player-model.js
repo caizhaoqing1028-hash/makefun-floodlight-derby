@@ -26,6 +26,28 @@ function numberTexture(number, color, trim) {
   return t;
 }
 
+/**
+ * The club's shirt design, painted in the shader from the torso's own coordinates: the Lanterns'
+ * gold chest hoop, the Kestrels' white sash from shoulder to hip.
+ */
+function kitPattern(material, teamDef) {
+  const trim = new THREE.Color(teamDef.shirtTrim);
+  material.customProgramCacheKey = () => `kit-${teamDef.pattern}`;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uTrim = { value: trim };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKitPos;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKitPos = position;');
+    const rule = teamDef.pattern === 'sash'
+      ? 'abs(vKitPos.x * 0.9 + (vKitPos.y - 0.36)) < 0.075'
+      : '(vKitPos.y > 0.33 && vKitPos.y < 0.43) || (vKitPos.y > 0.455 && vKitPos.y < 0.475)';
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vKitPos;\nuniform vec3 uTrim;')
+      .replace('#include <color_fragment>', `#include <color_fragment>\nif (${rule}) diffuseColor.rgb = uTrim;`);
+  };
+  return material;
+}
+
 function limb(radius, length, material) {
   const geo = new THREE.CapsuleGeometry(radius, length, 3, 8);
   geo.translate(0, -length / 2 - radius * 0.5, 0);
@@ -68,6 +90,7 @@ export function buildPlayerModel(player, teamDef, random, options = {}) {
   const isKeeper = player.isKeeper;
   const shirtColor = isKeeper ? teamDef.keeper : teamDef.shirt;
   const shirt = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.5, metalness: 0.02 });
+  const shirtBody = isKeeper || cheer ? shirt : kitPattern(shirt.clone(), teamDef);
   const trim = new THREE.MeshStandardMaterial({ color: teamDef.shirtTrim, roughness: 0.5 });
   const shorts = new THREE.MeshStandardMaterial({ color: isKeeper ? '#202020' : teamDef.shorts, roughness: 0.55 });
   const socks = new THREE.MeshStandardMaterial({ color: isKeeper ? teamDef.keeper : teamDef.socks, roughness: 0.6 });
@@ -93,7 +116,7 @@ export function buildPlayerModel(player, teamDef, random, options = {}) {
   const torso = new THREE.Group();
   torso.position.y = 0.12;
   hips.add(torso);
-  torso.add(part('torso', shirt, () => {
+  torso.add(part('torso', shirtBody, () => {
     const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.235, 0.36, 4, 12));
     m.scale.set(1.22, 1, 0.82);
     m.position.y = 0.3;
