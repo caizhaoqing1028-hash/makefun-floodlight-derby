@@ -111,11 +111,17 @@ export function buildTerraceFlags(scene, stadium, crowd, teams, random) {
   return { flags, banners, uniforms };
 }
 
-/** Sway the poles; the cloth ripples on its own in the shader. Waves are wilder in excitement. */
-export function updateTerraceFlags(f, time, excite) {
+/**
+ * Sway the poles; the cloth ripples on its own in the shader. Waves are faster and wider in
+ * excitement. The sway angle is advanced step by step (not time times a rate), so a change of
+ * excitement changes the tempo smoothly instead of jumping the pole to a new phase.
+ */
+export function updateTerraceFlags(f, time, excite, dt) {
   f.uniforms.uTime.value = time;
+  const step = Math.min(0.1, Math.max(0, dt));
   for (const flag of f.flags) {
     const e = excite[flag.team];
-    flag.group.rotation.z = Math.sin(time * flag.speed * (1 + e * 1.5) + flag.phase) * (0.25 + e * 0.35);
+    flag.sway = (flag.sway || 0) + step * flag.speed * (1 + e * 1.2);
+    flag.group.rotation.z = Math.sin(flag.sway + flag.phase) * (0.25 + e * 0.3);
   }
 }

@@ -11,14 +11,8 @@ import { runGoalkeeper } from './goalkeeper-ai.js';
 import { dribble, resolveLooseBall } from './ball-possession.js';
 import { createPlayer, separatePlayers, steerTo, updatePlayerMovement } from './player-movement.js';
 import { createBall, updateBall } from './ball-physics.js';
-import { FORMATION, MATCH, PITCH, SHIRT_NUMBERS, TEAMS } from './config.js';
+import { DIFFICULTY, FORMATION, MATCH, PITCH, SHIRT_NUMBERS, TEAMS } from './config.js';
 import { createRandom } from './random.js';
-
-export const DIFFICULTY = {
-  easy: { label: 'Sunday League', keeper: 0.96, tackleRate: 0.9, shootBias: -0.1 },
-  normal: { label: 'Pro', keeper: 1.16, tackleRate: 1.5, shootBias: 0 },
-  hard: { label: 'Legend', keeper: 1.24, tackleRate: 2.4, shootBias: 0.05 },
-};
 
 function createTeam(index, def, dir, isHuman) {
   const players = FORMATION.map((slot, i) => createPlayer(index, i, slot, def.players[i], SHIRT_NUMBERS[i]));
@@ -64,6 +58,8 @@ export function createWorld({ seed = 1, humanTeam = 0, difficulty = 'normal', ho
     emit(type, data) { world.events.push({ type, ...data, at: world.time }); },
   };
   world.players = [...world.teams[0].players, ...world.teams[1].players];
+  // The computer side runs at the difficulty's pace; your side always at full pace.
+  for (const team of world.teams) for (const p of team.players) p.pace = team.isHuman ? 1 : world.difficulty.pace;
   setupKickoff(world, 0);
   world.events.length = 0;
   return world;

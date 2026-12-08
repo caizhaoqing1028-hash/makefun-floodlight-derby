@@ -126,3 +126,15 @@ export const COLORS = {
   line: '#f4f8f2',
   sky: '#0b1430',
 };
+
+/**
+ * How strong the computer side is, picked on the title screen. keeper: its keeper's save chance;
+ * tackleRate: how often its pressers dive in; shootBias: how eager it is to shoot; pace: its
+ * players' top speed. Your own keeper plays at the Pro level whatever you pick.
+ */
+export const DIFFICULTY = {
+  rookie: { label: 'Rookie', blurb: 'Slower legs, a shaky keeper and hardly a tackle: learn the keys.', keeper: 0.8, tackleRate: 0.5, shootBias: -0.2, pace: 0.9 },
+  easy: { label: 'Amateur', blurb: 'A Sunday League side: beatable, but it punishes a loose pass.', keeper: 0.96, tackleRate: 0.9, shootBias: -0.1, pace: 0.96 },
+  normal: { label: 'Pro', blurb: 'A sharp keeper and a side that presses and shoots on sight.', keeper: 1.16, tackleRate: 1.5, shootBias: 0, pace: 1 },
+  hard: { label: 'Legend', blurb: 'Quicker than you, tackling hard, a keeper who stops almost everything.', keeper: 1.24, tackleRate: 2.4, shootBias: 0.05, pace: 1.05 },
+};

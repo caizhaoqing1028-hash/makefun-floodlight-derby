@@ -1,7 +1,6 @@
 // The screens around a match: the title menu (side, difficulty, match length), pause, and the
 // full-time result with the scorers, the match statistics and the player of the match.
-import { TEAMS } from './config.js';
-import { DIFFICULTY } from './match-engine.js';
+import { DIFFICULTY, TEAMS } from './config.js';
 
 export const LENGTHS = [
   { label: '3 min', seconds: 90 },
@@ -28,7 +27,8 @@ export function showTitle(root, options, onStart) {
         <div class="title">FLOODLIGHT <span>DERBY</span></div>
         <div class="subtitle">SEVEN-A-SIDE · HARBOUR CUP NIGHT MATCH</div>
         <div class="row"><div class="lbl">YOUR CLUB</div>${pick(TEAMS.map((t) => `<span style="color:${t.shirt}">■</span> ${t.name}`), 'team', options.team)}</div>
-        <div class="row"><div class="lbl">OPPONENT</div>${pick(Object.values(DIFFICULTY).map((d) => d.label), 'diff', options.difficulty)}</div>
+        <div class="row"><div class="lbl">DIFFICULTY</div>${pick(Object.values(DIFFICULTY).map((d) => d.label), 'diff', options.difficulty)}</div>
+        <div class="row blurb"><div class="lbl"></div><span>${Object.values(DIFFICULTY)[options.difficulty].blurb}</span></div>
         <div class="row"><div class="lbl">MATCH</div>${pick(LENGTHS.map((l) => l.label), 'len', options.length)}</div>
         <button class="btn primary" data-go>KICK OFF ▶</button>
         <div class="keys">${KEYS.map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join('')}</div>

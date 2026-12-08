@@ -4,7 +4,7 @@ import { predictBall } from './ball-physics.js';
 import { faceToward, steerTo } from './player-movement.js';
 import { loftTo, passTo } from './passing.js';
 import { laneOpenness } from './team-shape.js';
-import { BALL, PITCH } from './config.js';
+import { BALL, DIFFICULTY, PITCH } from './config.js';
 import { clamp, ownGoalX, inOwnPenaltyArea } from './pitch-math.js';
 
 /** Stand on the line from goal centre to the ball, further out the closer the ball comes. */
@@ -64,7 +64,9 @@ export function runGoalkeeper(world, team, dt) {
     const lateral = Math.abs(shot.z - keeper.z);
     const high = shot.y > 1.6 ? 0.08 : 0;
     const corner = Math.abs(shot.z) > PITCH.goalWidth / 2 - 0.8 ? 0.12 : 0;
-    let chance = world.difficulty.keeper - lateral * 0.055 - Math.max(0, speed - 24) * 0.012 - high - corner;
+    // The difficulty sets the computer's keeper; yours is always a Pro.
+    const skill = team.isHuman && !world.autopilot ? DIFFICULTY.normal.keeper : world.difficulty.keeper;
+    let chance = skill - lateral * 0.055 - Math.max(0, speed - 24) * 0.012 - high - corner;
     if (shot.t < 0.22) chance -= 0.1;
     const save = world.rng.chance(clamp(chance, 0.08, 0.95));
     const inFrame = Math.abs(shot.z) < PITCH.goalWidth / 2 && shot.y < PITCH.goalHeight;

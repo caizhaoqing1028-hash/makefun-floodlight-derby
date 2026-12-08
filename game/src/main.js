@@ -2,7 +2,7 @@
 // second; the 3D view and the broadcast graphics redraw every animation frame. ?shot=<scene>
 // instead plays a seeded match forward to a fixed moment for a repeatable screenshot.
 import { createWorld, stepWorld } from './match-engine.js';
-import { MATCH, STEP, PITCH } from './config.js';
+import { DIFFICULTY, MATCH, STEP, PITCH } from './config.js';
 import { createRenderer, buildMatchScene, renderMatch, reactToEvents, resizeView } from './scene-renderer.js';
 import { createInput, readIntent } from './input.js';
 import { buildHud, updateHud, bannerForEvents } from './hud.js';
@@ -22,7 +22,7 @@ const params = new URLSearchParams(location.search);
 const renderer = createRenderer(canvas);
 const input = createInput(canvas);
 const sound = createSound();
-const options = { team: 0, difficulty: 1, length: 1 };
+const options = { team: 0, difficulty: 2, length: 1 };
 
 let world = null;
 let view = null;
@@ -56,7 +56,7 @@ function startMatch(world0) {
 
 function newMatch() {
   MATCH.realSecondsPerHalf = LENGTHS[options.length].seconds;
-  const diff = ['easy', 'normal', 'hard'][options.difficulty];
+  const diff = Object.keys(DIFFICULTY)[options.difficulty];
   const w = createWorld({ seed: (Math.random() * 1e9) | 0, humanTeam: 0, homeTeam: options.team, difficulty: diff });
   startMatch(w);
   screens.innerHTML = '';

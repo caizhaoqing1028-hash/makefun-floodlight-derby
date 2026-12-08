@@ -27,9 +27,12 @@ original game with its own clubs, kits, players, stadium and synthesised sound.
 - **Computer teams that play**: a 2-3-1 that slides with the ball, support runs and late runs
   into the box, goal-side marking, crosses from the byline, and keepers that read the shot off the
   ball's flight and dive (sometimes the wrong way).
+- **Four difficulty levels**: Rookie, Amateur, Pro and Legend set the computer side's pace, its
+  keeper, how hard it tackles and how eager it is to shoot; your own keeper is always a Pro.
 - **Feel**: a ball with real drag, bounce, curl and a shrinking shadow, a streak behind a struck
   shot, posts that ring, a net that bulges, thousands of fans who rise as the ball nears goal and
-  erupt with fireworks and LED boards flashing GOAL.
+  erupt with fireworks and LED boards flashing GOAL, cheer squads behind each goal, and footballers
+  whose stride lengthens with pace and whose actions blend into one another.
 
 ## Controls
 

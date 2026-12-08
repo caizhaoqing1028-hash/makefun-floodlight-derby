@@ -133,7 +133,7 @@ export function renderMatch(view, world, time, dt, intent) {
   const holding = ballInHands(world);
   for (let i = 0; i < world.players.length; i++) {
     const p = world.players[i];
-    posePlayer(view.players[i], p, time, ball.owner === p ? holding : null);
+    posePlayer(view.players[i], p, time, ball.owner === p ? holding : null, dt);
   }
   updateBallModel(view.ball, holding ? heldBall(ball, holding) : ball, view.camera, dt);
   updateGoalNets(view.pitch.goals, world.ball);
@@ -152,8 +152,8 @@ export function renderMatch(view, world, time, dt, intent) {
     if (attackers) view.crowdTarget[attackers.index] = Math.max(view.crowdTarget[attackers.index], 0.22);
   }
   updateCrowd(view.crowd, time, dt, view.crowdTarget);
-  updateTerraceFlags(view.flags, time, view.crowd.excite);
-  updateCheerSquads(view.squads, time, view.crowd.excite);
+  updateTerraceFlags(view.flags, time, view.crowd.excite, dt);
+  updateCheerSquads(view.squads, time, view.crowd.excite, dt);
   updatePitchEffects(view.turf, world, dt, view.random);
   view.turf.points.material.uniforms.uScale.value = view.renderer.domElement.height / (2 * Math.tan((view.camera.fov * Math.PI) / 360));
   for (const flag of view.pitch.flags) flag.rotation.y = Math.sin(time * 3 + flag.position.x) * 0.3;

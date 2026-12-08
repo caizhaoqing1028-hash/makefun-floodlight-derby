@@ -16,6 +16,7 @@ export function createPlayer(teamIndex, slotIndex, slot, name, number) {
     x: 0, z: 0, vx: 0, vz: 0,
     facing: 0,
     stamina: PLAYER.staminaMax,
+    pace: 1,
     sprinting: false,
     wantX: 0, wantZ: 0,
     wantSprint: false,
@@ -44,11 +45,11 @@ export const playerSpeed = (p) => Math.hypot(p.vx, p.vz);
 /** How long each acrobatic move keeps a player off his feet, in seconds. */
 export const ACROBATICS = { bicycle: 1.15, volley: 0.5, header: 0.8 };
 
-/** Top speed right now: sprint or jog, slower with the ball, slower still when tired. */
+/** Top speed right now: sprint or jog, slower with the ball, slower when tired, scaled by the difficulty's pace. */
 export function topSpeed(p, hasBall) {
   const tired = tiredPace(p);
   const base = p.sprinting ? PLAYER.sprintSpeed : PLAYER.jogSpeed;
-  return base * tired * (hasBall ? PLAYER.dribbleSlow : 1) * (p.isKeeper ? 0.92 : 1);
+  return base * tired * (hasBall ? PLAYER.dribbleSlow : 1) * (p.isKeeper ? 0.92 : 1) * p.pace;
 }
 
 /** Head for (x, z), easing off as it arrives so players settle instead of jittering. */
@@ -137,7 +138,9 @@ export function updatePlayerMovement(p, dt, hasBall) {
     const target = Math.atan2(p.vz, p.vx);
     p.facing += angleDelta(p.facing, target) * Math.min(1, PLAYER.turnRate * dt);
   }
-  p.stride += speed * dt * 1.55;
+  // Stride cycle for the legs: longer strides as the pace rises, about one stride cycle a second
+  // at a walk and 2.3 at a full sprint, as a footballer runs (the renderer swings the legs on it).
+  p.stride += (2 * speed * dt) / (1.4 + speed * 0.28);
   updateStamina(p, dt, speed);
   keepOnPitch(p);
 }

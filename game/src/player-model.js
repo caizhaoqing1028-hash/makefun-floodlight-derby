@@ -243,17 +243,82 @@ function poseAcrobatic(rig, p) {
   for (const arm of rig.arms) { arm.shoulder.rotation.set(0.6, 0, arm.side * 0.4); arm.elbow.rotation.set(-0.2, 0, 0); }
 }
 
-/** Pose the model from the player's state (a pure function of the sim: same state, same pose). */
-export function posePlayer(model, p, time, holding = null) {
+const wrapAngle = (a) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
+const ease = (x) => x * x * (3 - 2 * x);
+
+/** Every joint the poses move, in a fixed order, for the cross-fade between poses. */
+function jointsOf(rig) {
+  if (!rig.joints) {
+    rig.joints = [rig.body.position, rig.body.rotation, rig.torso.rotation, rig.head.rotation];
+    for (const a of rig.arms) rig.joints.push(a.shoulder.rotation, a.elbow.rotation);
+    for (const l of rig.legs) rig.joints.push(l.hip.rotation, l.knee.rotation);
+  }
+  return rig.joints;
+}
+
+/** What the body is doing, coarsely: when this changes, the new pose fades in from the old. */
+function poseKey(p, holding) {
+  return p.state + (p.kickAnim > 0 ? '+kick' : '') + (holding ? '+' + holding : '') + (p.celebrate > 0 ? '+cheer' : '');
+}
+
+/** Getting up off the grass takes longer to blend than a change of stride; a strike is quick. */
+function blendTime(from, to) {
+  if (/^(slide|dive|bicycle|volley|header|stumble)/.test(from)) return 0.3;
+  if (to.includes('+kick') && !from.includes('+kick')) return 0.07;
+  return 0.16;
+}
+
+/**
+ * Cross-fade into a new pose: the joints start where the last frame showed them and ease to the
+ * pose just computed over a fraction of a second, so a tackle, a landing or the end of a dive
+ * flows into the run instead of jumping.
+ */
+function blendPose(model, anim, key, dt) {
+  const joints = jointsOf(model.userData.rig);
+  if (!anim.shown) { anim.shown = new Float32Array(joints.length * 3); anim.from = new Float32Array(joints.length * 3); }
+  if (anim.key !== null && key !== anim.key) {
+    anim.from.set(anim.shown);
+    anim.dur = blendTime(anim.key, key);
+    anim.t = 0;
+  }
+  const first = anim.key === null;
+  anim.key = key;
+  anim.t += dt;
+  const k = first || anim.t >= anim.dur ? 1 : ease(anim.t / anim.dur);
+  const from = anim.from, shown = anim.shown;
+  for (let i = 0; i < joints.length; i++) {
+    const j = joints[i], o = i * 3;
+    if (k < 1) {
+      j.x = from[o] + (j.x - from[o]) * k;
+      j.y = from[o + 1] + (j.y - from[o + 1]) * k;
+      j.z = from[o + 2] + (j.z - from[o + 2]) * k;
+    }
+    shown[o] = j.x; shown[o + 1] = j.y; shown[o + 2] = j.z;
+  }
+}
+
+/**
+ * Pose the model from the player's state. The pose itself is a function of the sim; on top of it
+ * the facing turns smoothly (a kick or a tackle snaps the sim's facing), the lean into a sprint
+ * eases in and out, and a change of action cross-fades (blendPose).
+ */
+export function posePlayer(model, p, time, holding = null, dt = 1 / 60) {
   const rig = model.userData.rig;
+  const anim = model.userData.anim || (model.userData.anim = { key: null, t: 0, dur: 0, yaw: 0, lean: 0 });
+  const fresh = anim.key === null;
+  const step = Math.min(0.1, Math.max(0, dt));
   model.position.set(p.x, 0, p.z);
-  model.rotation.set(0, Math.PI / 2 - p.facing, 0);
+  const yaw = Math.PI / 2 - p.facing;
+  anim.yaw = fresh ? yaw : anim.yaw + wrapAngle(yaw - anim.yaw) * Math.min(1, step * 16);
+  model.rotation.set(0, anim.yaw, 0);
   const speed = Math.hypot(p.vx, p.vz);
   const run = Math.min(1, speed / 7);
   const phase = p.stride * Math.PI;
   const swing = Math.sin(phase) * (0.25 + 0.6 * run);
+  const lean = run * (p.sprinting ? 0.22 : 0.12);
+  anim.lean = fresh ? lean : anim.lean + (lean - anim.lean) * Math.min(1, step * 8);
   rig.body.position.set(0, Math.abs(Math.cos(phase)) * 0.07 * run, 0);
-  rig.body.rotation.set(0.08 + run * (p.sprinting ? 0.22 : 0.12), 0, 0);
+  rig.body.rotation.set(0.08 + anim.lean, 0, 0);
   rig.torso.rotation.set(0, Math.sin(phase) * 0.18 * run, 0);
   rig.head.rotation.set(0, 0, 0);
   for (const leg of rig.legs) {
@@ -337,4 +402,5 @@ export function posePlayer(model, p, time, holding = null) {
     rig.body.position.y += Math.max(0, Math.sin(time * 9)) * 0.25 * (k > 1 ? 1 : k);
     for (const arm of rig.arms) { arm.shoulder.rotation.set(-0.2, 0, arm.side * (2.6 + Math.sin(time * 9) * 0.2)); arm.elbow.rotation.x = -0.2; }
   }
+  blendPose(model, anim, poseKey(p, holding), step);
 }
