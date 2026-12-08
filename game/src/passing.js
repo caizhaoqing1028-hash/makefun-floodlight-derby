@@ -1,9 +1,9 @@
 // Passing: a ground pass led into the receiver's run and weighted to arrive at a jog, and a lofted
 // ball (cross, switch of play, through ball over the top) that drops onto a spot. The pace comes
 // from the same rolling law the ball obeys, so a pass travels the distance it was struck for.
+import { release } from './ball-possession.js';
 import { BALL, KICK } from './config.js';
 import { clamp } from './pitch-math.js';
-import { release } from './ball-possession.js';
 
 /**
  * The strike speed a rolling ball needs to cover `distance` and still arrive at `arrival` m/s,

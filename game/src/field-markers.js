@@ -3,6 +3,7 @@
 // and the line of your aim as a shot charges.
 import * as THREE from 'three';
 import { passTargetFor } from './human-control.js';
+import { uiColor } from './clubs.js';
 
 function disc(inner, outer) {
   const c = document.createElement('canvas');
@@ -125,7 +126,7 @@ export function updateFieldMarkers(m, world, time, intent) {
     if (m.tagFor !== c) {
       m.tagFor = c;
       if (m.tag.material.map) m.tag.material.map.dispose();
-      m.tag.material.map = nameTag(`${c.number}  ${c.name.toUpperCase()}`, team.def.shirt);
+      m.tag.material.map = nameTag(`${c.number}  ${c.name.toUpperCase()}`, uiColor(team.def));
       m.tag.material.needsUpdate = true;
     }
     if (world.ball.owner === c && intent && intent.aim) {

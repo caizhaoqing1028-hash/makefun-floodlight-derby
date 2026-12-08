@@ -26,9 +26,17 @@ function numberTexture(number, color, trim) {
   return t;
 }
 
+/** Where a shirt pattern paints the trim colour, in the torso's own coordinates. */
+const KIT_RULES = {
+  hoop: '(vKitPos.y > 0.33 && vKitPos.y < 0.43) || (vKitPos.y > 0.455 && vKitPos.y < 0.475)',
+  sash: 'abs(vKitPos.x * 0.9 + (vKitPos.y - 0.36)) < 0.075',
+  stripes: 'fract((vKitPos.x + 1.0) * 8.0) < 0.42',
+  halves: 'vKitPos.x > 0.0',
+};
+
 /**
- * The club's shirt design, painted in the shader from the torso's own coordinates: the Lanterns'
- * gold chest hoop, the Kestrels' white sash from shoulder to hip.
+ * The club's shirt design, painted in the shader from the torso's own coordinates: a chest hoop,
+ * a sash from shoulder to hip, vertical stripes or halves.
  */
 function kitPattern(material, teamDef) {
   const trim = new THREE.Color(teamDef.shirtTrim);
@@ -38,9 +46,7 @@ function kitPattern(material, teamDef) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vKitPos;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvKitPos = position;');
-    const rule = teamDef.pattern === 'sash'
-      ? 'abs(vKitPos.x * 0.9 + (vKitPos.y - 0.36)) < 0.075'
-      : '(vKitPos.y > 0.33 && vKitPos.y < 0.43) || (vKitPos.y > 0.455 && vKitPos.y < 0.475)';
+    const rule = KIT_RULES[teamDef.pattern] ?? KIT_RULES.hoop;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vKitPos;\nuniform vec3 uTrim;')
       .replace('#include <color_fragment>', `#include <color_fragment>\nif (${rule}) diffuseColor.rgb = uTrim;`);

@@ -84,38 +84,7 @@ export const FORMATION = [
   { role: 'ST', x: 44, z: 0 },
 ];
 
-export const TEAMS = [
-  {
-    id: 'lanterns',
-    name: 'Harbour Lanterns',
-    short: 'HBL',
-    display: 'LANTERNS',
-    pattern: 'hoop',
-    shirt: '#ff5a1f',
-    shirtTrim: '#ffd23f',
-    shorts: '#1b2440',
-    socks: '#ff5a1f',
-    keeper: '#f7e733',
-    ring: '#ff7a2f',
-    fans: ['#ff5a1f', '#ffd23f', '#1b2440', '#ffffff'],
-    players: ['Okafor', 'Brannigan', 'Vesely', 'Tamura', 'Quill', 'Marchetti', 'Adeyemi', 'Lund', 'Ferro'],
-  },
-  {
-    id: 'kestrels',
-    name: 'Northgate Kestrels',
-    short: 'NGK',
-    display: 'KESTRELS',
-    pattern: 'sash',
-    shirt: '#19c3d6',
-    shirtTrim: '#ffffff',
-    shorts: '#f4f7fb',
-    socks: '#0e5a7a',
-    keeper: '#b04dff',
-    ring: '#3fe0f0',
-    fans: ['#19c3d6', '#ffffff', '#0e5a7a', '#9df3ff'],
-    players: ['Haldane', 'Ibarra', 'Kowal', 'Seo', 'Drummond', 'Achebe', 'Lindqvist', 'Navarro', 'Poole'],
-  },
-];
+// The clubs, their kits and their playing styles are in clubs.js.
 
 export const SHIRT_NUMBERS = [1, 3, 2, 7, 8, 11, 9];
 

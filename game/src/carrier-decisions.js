@@ -70,7 +70,7 @@ export function decideWithBall(world, p, dt) {
     const shot = shotValue(world, p);
     let best = { kind: 'dribble', value: 0.42 + Math.min(pressure.distance, 8) / 8 * 0.35 - (myProgress > 60 ? 0.25 : myProgress > 50 ? 0.12 : 0) };
     if (shot.value > 0) {
-      const v = shot.value + (pressure.distance < 2 ? 0.1 : 0) + world.difficulty.shootBias + rng.next() * 0.22;
+      const v = shot.value + (pressure.distance < 2 ? 0.1 : 0) + world.difficulty.shootBias + team.style.shoot + rng.next() * 0.22;
       if (v > best.value) best = { kind: 'shoot', value: v };
     }
     for (const mate of team.players) {

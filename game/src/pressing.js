@@ -42,7 +42,7 @@ export function closeDown(world, team, p, carrier, dt) {
 /** Pressing players dive in when close: more often on the hard setting, rarely from behind. */
 function aiTackleChance(world, team, p, carrier, dt, d) {
   if (d > 1.5 || p.tackleCooldown > 0) return;
-  const rate = team.isHuman && !world.autopilot ? 1.1 : world.difficulty.tackleRate;
+  const rate = team.isHuman && !world.autopilot ? 1.1 : world.difficulty.tackleRate * team.style.press;
   if (!world.rng.chance(rate * dt)) return;
   if (d > 1.2 && world.rng.chance(0.18)) startSlide(world, p, carrier.x - p.x, carrier.z - p.z);
   else tryTackle(world, p);

@@ -4,6 +4,11 @@
 //   goal    — the instant a goal goes in: net bulging, GOAL! caption, crowd on its feet
 //   shot    — your striker charging a shot on the edge of the box, aim line and power meter up
 //   fulltime — the final whistle and the result screen with the match statistics
+//   bracket  — the Harbour Cup bracket
+// clubs=<a,b> picks the two clubs (default 0,1: Lanterns v Kestrels).
+// cup=<0-2> plays the scene's match as that round of a Harbour Cup (0 quarter-final, 2 final).
+import { createCup, humanOpponent, recordHumanResult, simulatedScore, tieVerdict, ROUND_NAMES } from './cup-bracket.js';
+import { createRandom } from './random.js';
 import { MATCH, PITCH, STEP } from './config.js';
 import { createWorld, stepWorld } from './match-engine.js';
 import { matchMinute } from './match-rules.js';
@@ -22,7 +27,25 @@ function runUntil(world, done, sink) {
   return false;
 }
 
-export const SHOT_SCENES = ['match', 'goal', 'shot', 'press', 'fulltime'];
+export const SHOT_SCENES = ['match', 'goal', 'shot', 'press', 'fulltime', 'bracket'];
+
+/**
+ * A Harbour Cup in which the Lanterns (club 0) reach round `round` and meet the Kestrels (club 1)
+ * there, as in the scene's match: cups are drawn from successive seeds, the Lanterns' earlier
+ * ties played out from the clubs' ratings, until one gets there.
+ */
+function cupReaching(round) {
+  for (let seed = 1; seed < 5000; seed++) {
+    const rng = createRandom(seed);
+    const cup = createCup(0, rng);
+    while (cup.round < round && !cup.out) {
+      const [mine, theirs] = simulatedScore(rng, 0, humanOpponent(cup));
+      recordHumanResult(cup, mine, theirs, rng);
+    }
+    if (!cup.out && cup.round === round && humanOpponent(cup) === 1) return { cup, rng };
+  }
+  return null;
+}
 
 /**
  * Build the world for a scene. Returns { world, events, setup } where events are the last
@@ -30,7 +53,9 @@ export const SHOT_SCENES = ['match', 'goal', 'shot', 'press', 'fulltime'];
  */
 export function buildShotScene(name, seed, params) {
   MATCH.realSecondsPerHalf = 150;
-  const world = createWorld({ seed, humanTeam: 0, difficulty: 'normal' });
+  const cupAt = params.get('cup');
+  const clubs = (params.get('clubs') || '0,1').split(',').map(Number);
+  const world = createWorld({ seed, humanTeam: 0, difficulty: 'normal', clubs, cupRound: cupAt !== null ? ROUND_NAMES[Number(cupAt)] : null });
   world.autopilot = true;
   const events = [];
   const tail = [];
@@ -104,5 +129,16 @@ export function buildShotScene(name, seed, params) {
     events.push(...tail.filter((e) => e.type === 'fulltime'));
     for (let i = 0; i < 30; i++) { stepWorld(world, STEP, null); world.events.length = 0; }
   }
-  return { world, events };
+  let cup = null, cupLine = '';
+  if (cupAt !== null && (name === 'fulltime' || name === 'bracket')) {
+    const found = cupReaching(Number(cupAt));
+    cup = found.cup;
+    if (name === 'fulltime' || params.get('played') === '1') {
+      if (name === 'bracket') runUntil(world, (w) => w.phase === 'fulltime', null);
+      const round = cup.round;
+      const tie = recordHumanResult(cup, world.teams[0].score, world.teams[1].score, found.rng);
+      cupLine = tieVerdict(cup, tie, round);
+    }
+  }
+  return { world, events, cup, cupLine };
 }

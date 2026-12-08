@@ -98,3 +98,47 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #070a14; fon
 .motm { margin-top: 8px; text-align: center; font-size: 16px; color: #dfe6f5; }
 .motm b { color: #ffd23f; }
 .pause-title { font-size: 54px; font-weight: 900; text-align: center; letter-spacing: 6px; }
+
+/* Title: settings on the left, the keys on the right */
+.title-panel { display: flex; gap: 34px; align-items: flex-start; max-width: 1180px; }
+.title-panel .keys { margin-top: 6px; width: 330px; font-size: 13px; grid-template-columns: 1fr; gap: 2px; }
+.title-panel .keys b { margin-top: 6px; }
+.title-main .title { font-size: 56px; }
+.row.top { align-items: flex-start; }
+.clubs { display: grid; grid-template-columns: repeat(4, 150px); gap: 6px; }
+.clubs.small { grid-template-columns: repeat(4, 150px); }
+.btn.club { display: flex; flex-direction: column; align-items: flex-start; padding: 6px 10px 7px; font-size: 14px; letter-spacing: 1px; text-align: left; }
+.btn.club i { display: block; width: 100%; height: 6px; border-radius: 3px; margin-bottom: 4px; }
+.btn.club small { font-size: 10.5px; font-weight: 700; letter-spacing: 0; opacity: 0.75; margin-top: 1px; }
+.clubs.small .btn.club { padding: 5px 10px; font-size: 13px; }
+
+/* The cup bracket */
+.bracket { width: 980px; padding: 18px 30px 20px; }
+.bracket .ft { font-size: 44px; letter-spacing: 10px; font-weight: 900; color: #ffd23f; text-align: center; font-style: italic; line-height: 1; }
+.bhead { text-align: center; color: #dfe6f5; letter-spacing: 2px; font-weight: 800; margin: 8px 0 12px; }
+.bgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: stretch; }
+.bcol { display: flex; flex-direction: column; justify-content: space-around; gap: 10px; }
+.bcol h4 { margin: 0; text-align: center; color: #9fb3d9; letter-spacing: 2px; font-size: 13px; }
+.btie { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 5px 8px; border: 1px solid rgba(255,255,255,0.08); }
+.bteam { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; padding: 3px 0; color: #9aa6c2; }
+.bteam i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.bteam span { flex: 1; }
+.bteam b { font-variant-numeric: tabular-nums; color: #dfe6f5; }
+.bteam b sup { font-size: 10px; color: #9fb3d9; margin-left: 2px; }
+.bteam.won { color: #fff; }
+.bteam.me span { color: #ffd23f; }
+.bcup { display: flex; flex-direction: column; align-items: center; font-size: 64px; line-height: 1; }
+.bcup span { font-size: 22px; font-weight: 900; letter-spacing: 2px; margin-top: 6px; }
+.bcup small { font-size: 12px; color: #9fb3d9; letter-spacing: 3px; margin-top: 4px; }
+.cupline { text-align: center; color: #ffd23f; letter-spacing: 2px; font-weight: 900; font-size: 15px; margin: 2px 0 4px; }
+
+/* The competition and round under the scoreboard */
+.sb-comp { position: absolute; top: 76px; left: 34px; background: rgba(9,13,28,0.82); color: #ffd23f; font-weight: 900; letter-spacing: 2px; font-size: 13px; padding: 4px 12px; border-radius: 0 0 8px 8px; }
+.sb-comp + .scorers { top: 108px; }
+.cuprun { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; letter-spacing: 2px; color: #9fb3d9; font-weight: 800; margin: 2px 0 6px; }
+.cuprun span { background: rgba(255,255,255,0.07); border-radius: 6px; padding: 3px 8px; letter-spacing: 0.5px; color: #dfe6f5; }
+.cuprun span.won { border-left: 3px solid #5dff8a; }
+.cuprun span.lost { border-left: 3px solid #ff5a5a; }
+.cuprun b { color: #ffd23f; }
+.result { position: relative; }
+.ft-trophy { position: absolute; left: 34px; top: 10px; font-size: 54px; filter: drop-shadow(0 4px 10px rgba(255,200,40,0.6)); }

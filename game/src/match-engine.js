@@ -1,9 +1,9 @@
 // The match world and its fixed-step update: who thinks first (the human, the team shapes, the
 // keepers, the ball carrier), then bodies move, the ball flies, touches resolve and the laws apply.
-import { applyMatchRules, setupKickoff } from './match-rules.js';
-import { runTeamShape, laneOpenness, progressOf } from './team-shape.js';
 import { loftTo, passTo } from './passing.js';
 import { resolveAerialBall } from './shooting.js';
+import { applyMatchRules, setupKickoff } from './match-rules.js';
+import { runTeamShape, laneOpenness, progressOf } from './team-shape.js';
 import { resolveSlideContact } from './tackling.js';
 import { decideWithBall } from './carrier-decisions.js';
 import { applyHumanControl } from './human-control.js';
@@ -11,7 +11,8 @@ import { runGoalkeeper } from './goalkeeper-ai.js';
 import { dribble, resolveLooseBall } from './ball-possession.js';
 import { createPlayer, separatePlayers, steerTo, updatePlayerMovement } from './player-movement.js';
 import { createBall, updateBall } from './ball-physics.js';
-import { DIFFICULTY, FORMATION, MATCH, PITCH, SHIRT_NUMBERS, TEAMS } from './config.js';
+import { CLUBS, styleOf } from './clubs.js';
+import { DIFFICULTY, FORMATION, MATCH, PITCH, SHIRT_NUMBERS } from './config.js';
 import { createRandom } from './random.js';
 
 function createTeam(index, def, dir, isHuman) {
@@ -19,8 +20,9 @@ function createTeam(index, def, dir, isHuman) {
   return {
     index, def, dir, isHuman,
     players,
+    style: styleOf(def),
     score: 0,
-    tactic: 1,
+    tactic: styleOf(def).tactic,
     pressCall: 0,
     pressers: new Set(),
     shotRead: false,
@@ -28,8 +30,9 @@ function createTeam(index, def, dir, isHuman) {
   };
 }
 
-export function createWorld({ seed = 1, humanTeam = 0, difficulty = 'normal', homeTeam = 0 } = {}) {
-  const defs = homeTeam === 0 ? [TEAMS[0], TEAMS[1]] : [TEAMS[1], TEAMS[0]];
+/** clubs: the two clubs by index in CLUBS, the first one kicking towards +x. */
+export function createWorld({ seed = 1, humanTeam = 0, difficulty = 'normal', clubs = [0, 1], cupRound = null } = {}) {
+  const defs = clubs.map((i) => CLUBS[i]);
   const world = {
     rng: createRandom(seed),
     seed,
@@ -46,6 +49,8 @@ export function createWorld({ seed = 1, humanTeam = 0, difficulty = 'normal', ho
     controlled: null,
     difficulty: DIFFICULTY[difficulty],
     difficultyKey: difficulty,
+    clubs,
+    cupRound,
     goals: [],
     events: [],
     setPiece: null,
@@ -58,8 +63,8 @@ export function createWorld({ seed = 1, humanTeam = 0, difficulty = 'normal', ho
     emit(type, data) { world.events.push({ type, ...data, at: world.time }); },
   };
   world.players = [...world.teams[0].players, ...world.teams[1].players];
-  // The computer side runs at the difficulty's pace; your side always at full pace.
-  for (const team of world.teams) for (const p of team.players) p.pace = team.isHuman ? 1 : world.difficulty.pace;
+  // The computer side runs at the difficulty's pace times its club style's; your side at full pace.
+  for (const team of world.teams) for (const p of team.players) p.pace = team.isHuman ? 1 : world.difficulty.pace * team.style.pace;
   setupKickoff(world, 0);
   world.events.length = 0;
   return world;

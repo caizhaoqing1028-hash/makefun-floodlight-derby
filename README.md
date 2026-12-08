@@ -4,10 +4,20 @@
 [![rank](https://make.fun/badge/best-soccer-game-20261207-1600/caizhaoqing1028-hash/makefun-floodlight-derby/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 [![reward](https://make.fun/badge/best-soccer-game-20261207-1600/caizhaoqing1028-hash/makefun-floodlight-derby/reward.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
 
-A 3D seven-a-side soccer match under the floodlights, for the desktop browser, played with
-keyboard and mouse. **Harbour Lanterns** meet **Northgate Kestrels** in the Harbour Cup: an
-original game with its own clubs, kits, players, stadium and synthesised sound.
+A 3D seven-a-side soccer game under the floodlights, for the desktop browser, played with
+keyboard and mouse: eight original clubs, friendlies and the eight-club **Harbour Cup**, with its
+own kits, players, stadium and synthesised sound.
 
+- **Eight clubs, five playing styles**: Harbour Lanterns, Northgate Kestrels, Ironbridge Foundry,
+  Saltmarsh Herons, Copperhill Miners, Duskvale Rovers, Ember Street Athletic and Westpier
+  Wanderers, each with its own kit (hoops, sash, stripes or halves), terrace colours, squad and
+  style: all-rounders, counter-attack pace, long shots and power, a relentless high press, or a
+  patient side that sits deep. A style sets the computer side's pace, tackling, shooting and the
+  mentality it starts in.
+- **The Harbour Cup**: all eight clubs drawn into a knockout bracket, quarter-finals, semi-finals
+  and a final. You play your ties; the other ties are settled from the clubs' ratings; a level
+  tie goes to a penalty shootout. The bracket fills in round by round, full time shows your cup
+  run, and the winner lifts the trophy. Or pick any two clubs for a friendly.
 - **A complete match**: kick-off, two halves with stoppage time, ends switched at half time,
   throw-ins, corners, goal kicks, goals and own goals, and a full-time result with the scorers,
   possession, shots, passes, tackles, saves and the player of the match.
@@ -61,7 +71,8 @@ the game's own code.
 
 ## Layout
 
-- `game/src/` — the simulation: `match-engine.js` (the fixed-step match), `match-rules.js`
+- `game/src/` — the competition: `clubs.js` (the eight clubs, kits and styles), `cup-bracket.js`
+  (the draw, the ties, penalty shootouts); the simulation: `match-engine.js` (the fixed-step match), `match-rules.js`
   (kickoffs, set pieces, stoppage time, full time), `team-shape.js`, `pressing.js`,
   `tackling.js`, `stamina.js`, `passing.js`, `shooting.js`, `skill-moves.js`,
   `carrier-decisions.js` (the computer on the ball), `goalkeeper-ai.js`, `human-control.js`,

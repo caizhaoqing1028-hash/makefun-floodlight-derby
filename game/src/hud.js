@@ -1,6 +1,7 @@
 // The broadcast graphics: scoreboard with clock and half, goal scorers, the team's mentality and
 // possession, your player's card with stamina and shot power, a radar of the whole pitch, the
 // controls strip and the big captions (GOAL!, SAVE!, CORNER, HALF TIME).
+import { uiColor } from './clubs.js';
 import { PITCH, TACTICS } from './config.js';
 import { clockText } from './match-rules.js';
 import { commentaryFor, commentaryMinute } from './commentary.js';
@@ -12,21 +13,22 @@ export function buildHud(root, world) {
   const [home, away] = world.teams.map((t) => t.def);
   root.innerHTML = `
     <div class="scoreboard">
-      <div class="sb-team"><div class="sb-chip" style="background:${home.shirt}"></div><span>${home.display}</span></div>
+      <div class="sb-team"><div class="sb-chip" style="background:${uiColor(home)}"></div><span>${home.display}</span></div>
       <div class="sb-score"><span data-s="0">0</span><span class="dash">–</span><span data-s="1">0</span></div>
-      <div class="sb-team"><span>${away.display}</span><div class="sb-chip" style="background:${away.shirt}"></div></div>
+      <div class="sb-team"><span>${away.display}</span><div class="sb-chip" style="background:${uiColor(away)}"></div></div>
       <div class="sb-clock"><div class="time">00:00</div><div class="half">1ST HALF</div></div>
     </div>
+    ${world.cupRound ? `<div class="sb-comp">🏆 HARBOUR CUP · ${world.cupRound}</div>` : ''}
     <div class="scorers"></div>
     <div class="tactics">
       <h4>MENTALITY · ${home.display}</h4>
       <div class="mentality">${TACTICS.map((t, i) => `<div data-t="${i}"><b>${i + 1}</b>${t.label}</div>`).join('')}</div>
       <div class="poss"><span class="pa">50%</span><span style="color:#9fb3d9">POSSESSION</span><span class="pb">50%</span></div>
-      <div class="poss-bar"><div class="pba" style="background:${home.shirt};width:50%"></div><div class="pbb" style="background:${away.shirt};flex:1"></div></div>
+      <div class="poss-bar"><div class="pba" style="background:${uiColor(home)};width:50%"></div><div class="pbb" style="background:${uiColor(away)};flex:1"></div></div>
       <div class="press-call"></div>
     </div>
     <div class="player-card">
-      <div class="pc-top"><div class="pc-num" style="background:${home.shirt}">7</div><div><div class="pc-name">—</div><div class="pc-role">—</div></div></div>
+      <div class="pc-top"><div class="pc-num" style="background:${uiColor(home)}">7</div><div><div class="pc-name">—</div><div class="pc-role">—</div></div></div>
       <div class="meter"><label><span>STAMINA</span><span class="st-v">100</span></label><div class="bar"><div class="fill st" style="width:100%;background:#5dff8a"></div></div></div>
       <div class="meter"><label><span>SHOT POWER</span><span class="pw-v">HOLD CLICK</span></label><div class="bar"><div class="fill pw" style="width:0%;background:linear-gradient(90deg,#ffd23f,#ff5a1f)"></div></div></div>
     </div>
@@ -81,7 +83,7 @@ export function updateHud(hud, world, time) {
   set(hud, 'time', hud.time, clockText(world));
   const half = world.phase === 'fulltime' ? 'FULL TIME' : world.phase === 'halftime' ? 'HALF TIME' : world.half === 1 ? '1ST HALF' : '2ND HALF';
   set(hud, 'half', hud.half, half);
-  const scorers = world.goals.map((g) => `<span style="border-left:4px solid ${world.teams[g.team].def.shirt}">⚽ ${g.name}${g.ownGoal ? ' (OG)' : ''} ${g.minute}'</span>`).join('');
+  const scorers = world.goals.map((g) => `<span style="border-left:4px solid ${uiColor(world.teams[g.team].def)}">⚽ ${g.name}${g.ownGoal ? ' (OG)' : ''} ${g.minute}'</span>`).join('');
   set(hud, 'scorers', hud.scorers, scorers, 'innerHTML');
 
   const human = world.humanTeam >= 0 ? world.teams[world.humanTeam] : a;
@@ -135,7 +137,7 @@ function drawRadar(canvas, world) {
   g.strokeRect(W - 4 - boxW, H / 2 - boxH / 2, boxW, boxH);
   for (const p of world.players) {
     const def = world.teams[p.team].def;
-    g.fillStyle = p.isKeeper ? def.keeper : def.shirt;
+    g.fillStyle = p.isKeeper ? def.keeper : uiColor(def);
     g.beginPath(); g.arc(sx(p.x), sz(p.z), p === world.controlled ? 5.5 : 4, 0, Math.PI * 2); g.fill();
     if (p === world.controlled) { g.strokeStyle = '#fff15a'; g.lineWidth = 2; g.stroke(); }
   }

@@ -60,10 +60,10 @@ function bannerTexture(text, team) {
   return t;
 }
 
-const BANNERS = [
-  ['LIGHT THE HARBOUR', 0], ['KESTRELS FLY HIGH', 1], ['ORANGE TIDE · EST 1911', 0],
-  ['NORTHGATE TILL DAWN', 1], ['WE ARE THE LANTERNS', 0], ['TALONS OUT', 1],
-];
+/** The two clubs' fan banners, alternating: [text, team]. */
+function bannersFor(teams) {
+  return [0, 1, 2].flatMap((i) => [[teams[0].chants[i], 0], [teams[1].chants[i], 1]]);
+}
 
 export function buildTerraceFlags(scene, stadium, crowd, teams, random) {
   const uniforms = { uTime: { value: 0 } };
@@ -93,6 +93,7 @@ export function buildTerraceFlags(scene, stadium, crowd, teams, random) {
   }
   // Banners along the front of the stands.
   const banners = [];
+  const BANNERS = bannersFor(teams);
   let b = 0;
   for (const s of stadium.seats) {
     const per = s.axis === 'north' || s.axis === 'south' ? 3 : 1;

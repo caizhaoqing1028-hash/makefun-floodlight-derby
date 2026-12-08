@@ -1,12 +1,14 @@
 // Floodlight Derby — start-up and the game loop. The match simulates at a fixed 60 steps a
 // second; the 3D view and the broadcast graphics redraw every animation frame. ?shot=<scene>
 // instead plays a seeded match forward to a fixed moment for a repeatable screenshot.
+import { createCup, humanOpponent, recordHumanResult, tieVerdict, ROUND_NAMES } from './cup-bracket.js';
 import { createWorld, stepWorld } from './match-engine.js';
 import { DIFFICULTY, MATCH, STEP, PITCH } from './config.js';
 import { createRenderer, buildMatchScene, renderMatch, reactToEvents, resizeView } from './scene-renderer.js';
 import { createInput, readIntent } from './input.js';
 import { buildHud, updateHud, bannerForEvents } from './hud.js';
-import { showTitle, showPause, showFullTime, LENGTHS } from './screens.js';
+import { showTitle, showPause, showFullTime, showCupBracket, LENGTHS } from './screens.js';
+import { createRandom } from './random.js';
 import { CAMERA_MODES, CAMERA_LABELS } from './camera-director.js';
 import { createSound, unlockSound, setMuted, playWhistle, playKick, playPost, playNet, updateCrowdSound } from './sound-effects.js';
 import { buildShotScene } from './shot-scenes.js';
@@ -22,7 +24,10 @@ const params = new URLSearchParams(location.search);
 const renderer = createRenderer(canvas);
 const input = createInput(canvas);
 const sound = createSound();
-const options = { team: 0, difficulty: 2, length: 1 };
+const options = { mode: 0, team: 0, rival: 1, difficulty: 2, length: 1 };
+/** The Harbour Cup in progress (mode 1), with its own random source for the other ties. */
+let cup = null;
+let cupRandom = null;
 
 let world = null;
 let view = null;
@@ -57,10 +62,42 @@ function startMatch(world0) {
 function newMatch() {
   MATCH.realSecondsPerHalf = LENGTHS[options.length].seconds;
   const diff = Object.keys(DIFFICULTY)[options.difficulty];
-  const w = createWorld({ seed: (Math.random() * 1e9) | 0, humanTeam: 0, homeTeam: options.team, difficulty: diff });
+  const inCup = cup !== null;
+  const opponent = inCup ? humanOpponent(cup) : options.rival;
+  const w = createWorld({ seed: (Math.random() * 1e9) | 0, humanTeam: 0, clubs: [options.team, opponent], difficulty: diff, cupRound: inCup ? ROUND_NAMES[cup.round] : null });
   startMatch(w);
   screens.innerHTML = '';
+  hudRoot.style.visibility = '';
   playWhistle(sound, 1);
+}
+
+/** Draw a new Harbour Cup for your club and show its bracket. */
+function startCup() {
+  cupRandom = createRandom((Math.random() * 1e9) | 0);
+  cup = createCup(options.team, cupRandom);
+  showBracket();
+}
+
+function showBracket() {
+  hudRoot.style.visibility = 'hidden';
+  showCupBracket(screens, cup, () => newMatch(), () => { cup = null; menu(); });
+}
+
+/** Full time: in the cup the result settles your tie and the round, then the bracket shows. */
+function fullTime(ended) {
+  // Only the match you are playing ends on this screen, and only once.
+  if (ended !== world || world.autopilot || world.resultShown) return;
+  world.resultShown = true;
+  hudRoot.style.visibility = 'hidden';
+  const round = cup ? cup.round : 0;
+  const tie = cup ? recordHumanResult(cup, world.teams[0].score, world.teams[1].score, cupRandom) : null;
+  if (tie) {
+    showFullTime(screens, world, { label: 'CONTINUE ▶', onNext: showBracket }, () => { cup = null; menu(); }, tieVerdict(cup, tie, round), cup);
+  } else if (cup) {
+    showBracket();
+  } else {
+    showFullTime(screens, world, { label: 'REMATCH', onNext: newMatch }, () => menu());
+  }
 }
 
 function soundForEvents(events) {
@@ -155,7 +192,7 @@ function frame(now) {
           bannerForEvents(hud, world, events, clock);
           soundForEvents(events);
           if (events.some((e) => e.type === 'fulltime')) {
-            setTimeout(() => { hudRoot.style.visibility = 'hidden'; showFullTime(screens, world, () => { screens.innerHTML = ''; hudRoot.style.visibility = ''; newMatch(); }, () => menu()); }, 2200);
+            { const ended = world; setTimeout(() => fullTime(ended), 2200); }
           }
         }
       }
@@ -176,6 +213,7 @@ function togglePause() {
 
 /** Title screen over a live computer-vs-computer match in the background. */
 function menu() {
+  cup = null;
   MATCH.realSecondsPerHalf = 150;
   const demo = createWorld({ seed: 7, humanTeam: 0 });
   demo.autopilot = true;
@@ -184,8 +222,8 @@ function menu() {
   hud = buildHud(hudRoot, demo);
   hudRoot.style.visibility = 'hidden';
   showTitle(screens, options, () => {
-    hudRoot.style.visibility = '';
-    newMatch();
+    if (options.mode === 1) startCup();
+    else { cup = null; newMatch(); }
   });
 }
 
@@ -250,7 +288,8 @@ function startShot(name) {
     renderMatch(view, world, t, STEP, intent);
   }
   updateHud(hud, world, t);
-  if (name === 'fulltime') { hudRoot.style.visibility = 'hidden'; showFullTime(screens, world, () => {}, () => {}); }
+  if (name === 'fulltime') { hudRoot.style.visibility = 'hidden'; showFullTime(screens, world, { label: scene.cupLine ? 'CONTINUE ▶' : 'REMATCH', onNext: () => {} }, () => {}, scene.cupLine, scene.cup); }
+  if (name === 'bracket') { hudRoot.style.visibility = 'hidden'; showCupBracket(screens, scene.cup, () => {}, () => {}); }
   document.body.classList.add('shot');
   if (params.get('hint') === '0') hud.hint.style.display = 'none';
   if (params.get('card') === '0') hud.card.style.visibility = 'hidden';
